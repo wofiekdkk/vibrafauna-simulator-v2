@@ -1,0 +1,38 @@
+'use client';
+import { useUI, type TimeOfDay, type ToggleKey } from '@/store/ui';
+import { useSnapshot } from '@/store/snapshot';
+import { fmtT } from './fmt';
+
+const btn = 'px-3 py-1.5 rounded text-xs font-medium border transition-colors';
+const on = 'bg-emerald-600/30 border-emerald-500 text-emerald-200';
+const off = 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700';
+
+export function Controls() {
+  const ui = useUI();
+  const time = useSnapshot((s) => s.snap.time);
+  const toggles: [ToggleKey, string][] = [['showSensors', 'Sensors'], ['showCameras', 'Cameras'], ['showWildlife', 'Wildlife'], ['showOverlays', 'Overlays']];
+  const tod: TimeOfDay[] = ['morning', 'day', 'evening', 'night'];
+  return (
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2 border-b border-slate-800 bg-[#0f1620]">
+      <div className="flex gap-2">
+        {ui.status === 'ready' && <button className={`${btn} ${on}`} onClick={ui.start}>▶ Start</button>}
+        {ui.status === 'running' && <button className={`${btn} ${off}`} onClick={ui.pause}>⏸ Pause</button>}
+        {ui.status === 'paused' && <button className={`${btn} ${on}`} onClick={ui.resume}>▶ Resume</button>}
+        <button className={`${btn} ${off}`} onClick={ui.reset}>⟲ Reset</button>
+      </div>
+      <div className="flex items-center gap-1 text-xs text-slate-400">Speed
+        {[0.5, 1, 2, 4].map((s) => <button key={s} className={`${btn} ${ui.speed === s ? on : off}`} onClick={() => ui.setSpeed(s)}>{s}×</button>)}
+      </div>
+      <div className="flex items-center gap-1 text-xs text-slate-400">Time
+        {tod.map((t) => <button key={t} className={`${btn} capitalize ${ui.timeOfDay === t ? on : off}`} onClick={() => ui.setTimeOfDay(t)}>{t}</button>)}
+      </div>
+      <div className="flex items-center gap-1 text-xs text-slate-400">Show
+        {toggles.map(([k, l]) => <button key={k} className={`${btn} ${ui[k] ? on : off}`} onClick={() => ui.toggle(k)}>{l}</button>)}
+      </div>
+      <div className="ml-auto flex items-center gap-3 text-xs font-mono">
+        <span className={`px-2 py-0.5 rounded ${ui.status === 'running' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-700 text-slate-300'}`}>{ui.status.toUpperCase()}</span>
+        <span className="text-slate-300">{fmtT(time)}</span>
+      </div>
+    </div>
+  );
+}
