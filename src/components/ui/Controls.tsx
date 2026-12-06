@@ -59,6 +59,19 @@ export function Controls() {
           + Create Intrusion
         </button>
       </div>
+      <div className="flex items-center gap-2 text-xs text-slate-400">
+        <span>S10 West Perimeter</span>
+        <span className={ui.westSensorConnected ? 'text-emerald-300' : 'text-amber-300'}>
+          {ui.westSensorConnected ? 'ONLINE' : 'OFFLINE'}
+        </span>
+        <button
+          className={`${btn} ${ui.westSensorConnected ? off : on}`}
+          onClick={ui.toggleWestSensor}
+          aria-label={ui.westSensorConnected ? 'Disconnect S10 West Perimeter sensor' : 'Reconnect S10 West Perimeter sensor'}
+        >
+          {ui.westSensorConnected ? 'Simulate outage' : 'Reconnect S10'}
+        </button>
+      </div>
       <div className="flex items-center gap-1 text-xs text-slate-400">Speed
         {[0.5, 1, 2, 4].map((s) => <button key={s} className={`${btn} ${ui.speed === s ? on : off}`} onClick={() => ui.setSpeed(s)}>{s}×</button>)}
       </div>
