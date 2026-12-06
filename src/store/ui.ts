@@ -12,8 +12,9 @@ interface UIState {
   status: Status; speed: number; timeOfDay: TimeOfDay;
   showSensors: boolean; showCameras: boolean; showWildlife: boolean; showOverlays: boolean;
   selectedSensor: string | null; selectedCamera: string | null;
-  intrusionKind: IntrusionKind; entryMode: EntryMode; entryDirection: EntryDirection; threatRadius: number;
+  intrusionKind: IntrusionKind; entryMode: EntryMode; entryDirection: EntryDirection; threatRadius: number; westSensorConnected: boolean;
   setIntrusionKind: (kind: IntrusionKind) => void; setEntryMode: (mode: EntryMode) => void; setEntryDirection: (direction: EntryDirection) => void; setThreatRadius: (radius: number) => void;
+  toggleWestSensor: () => void;
   start: () => void; pause: () => void; resume: () => void; reset: () => void;
   createIntrusion: () => void;
   setSpeed: (s: number) => void; setTimeOfDay: (t: TimeOfDay) => void;
@@ -26,15 +27,21 @@ export const useUI = create<UIState>((set, get) => ({
   status: 'ready', speed: 1, timeOfDay: 'day',
   showSensors: true, showCameras: true, showWildlife: true, showOverlays: true,
   selectedSensor: null, selectedCamera: null,
-  intrusionKind: 'deer', entryMode: 'jump', entryDirection: 'random', threatRadius: 22,
+  intrusionKind: 'deer', entryMode: 'jump', entryDirection: 'random', threatRadius: 22, westSensorConnected: false,
   setIntrusionKind: (intrusionKind) => set((state) => ({ intrusionKind, entryMode: intrusionKind === 'elephant' && state.entryMode === 'jump' ? 'gate' : state.entryMode })),
   setEntryMode: (entryMode) => set({ entryMode }),
   setEntryDirection: (entryDirection) => set({ entryDirection }),
   setThreatRadius: (threatRadius) => { sim.threatRadius = threatRadius; set({ threatRadius }); },
+  toggleWestSensor: () => {
+    const connected = !get().westSensorConnected;
+    sim.setSensorConnection('S10', connected);
+    set({ westSensorConnected: connected });
+    publishSnapshot();
+  },
   start: () => { set({ status: 'running' }); sim.pushEvent('system', 'Simulation started'); publishSnapshot(); },
   pause: () => { if (get().status !== 'running') return; set({ status: 'paused' }); sim.pushEvent('system', 'Simulation paused'); publishSnapshot(); },
   resume: () => { if (get().status !== 'paused') return; set({ status: 'running' }); sim.pushEvent('system', 'Simulation resumed'); publishSnapshot(); },
-  reset: () => { sim.reset(); set({ status: 'ready', selectedSensor: null }); publishSnapshot(); },
+  reset: () => { sim.reset(); set({ status: 'ready', selectedSensor: null, westSensorConnected: false }); publishSnapshot(); },
   createIntrusion: () => {
     sim.wildlifeEnabled = true;
     sim.createIntrusion(get().intrusionKind, get().entryMode, get().entryDirection);
