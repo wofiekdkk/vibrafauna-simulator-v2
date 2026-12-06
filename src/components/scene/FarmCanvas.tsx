@@ -4,6 +4,7 @@ import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { COW_COUNT } from '@/sim/engine';
 import { useSnapshot } from '@/store/snapshot';
+import { sim } from '@/sim/instance';
 import { Quadruped } from '@/components/models/Quadruped';
 import { Terrain, Pond } from './Terrain';
 import { Environment } from './Environment';
@@ -36,7 +37,7 @@ export default function FarmCanvas() {
       <Pond />
       <Environment />
       {COWS.map((i) => <Quadruped key={`c${i}`} kind="cow" index={i} />)}
-      {WILD.map((i) => <Quadruped key={`w${i}`} kind={i === 3 || i === 5 || i === 7 ? 'fox' : 'deer'} index={i} />)}
+      {WILD.map((i) => <Quadruped key={`w${i}`} kind={sim.wildlife[i]?.kind ?? (i === 3 || i === 5 || i === 7 ? 'fox' : 'deer')} index={i} />)}
       <SensorMarkers />
       <CameraMarkers />
       <Overlays />
