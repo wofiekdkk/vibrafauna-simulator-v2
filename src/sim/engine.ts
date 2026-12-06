@@ -6,7 +6,9 @@
 import { mulberry32, range, type Rng } from './rng';
 import { FARM_HALF, POND, ZONE_BY_ID, SENSOR_DEFS, type SensorDef, zoneName } from './layout';
 
-export type Kind = 'cow' | 'deer' | 'fox';
+export type Kind = 'cow' | 'deer' | 'fox' | 'wild_boar' | 'elephant' | 'lion';
+export type IntrusionKind = Exclude<Kind, 'cow'>;
+export type EntryMode = 'jump' | 'gate' | 'approach';
 export type Behavior = 'idle' | 'walk' | 'graze' | 'rest';
 export type Intent = 'wander' | 'approach' | 'leave' | 'herd';
 
@@ -18,9 +20,11 @@ export interface Animal {
   phase: number; headDown: number; lie: number;
   walkSpeed: number; sociability: number; homeX: number; homeZ: number;
   lastEventT: number; nearPerimeter: boolean; perimeterT: number;
-  intrusionStage?: 'approach' | 'jump' | 'inside';
+  intrusionStage?: 'approach' | 'jump' | 'inside' | 'perimeter';
+  intrusionMode?: EntryMode;
   intrusionElapsed?: number;
   jumpHeight?: number;
+  panicTimer?: number;
 }
 
 /** A ground vibration produced by a moving animal this step. */
@@ -55,8 +59,8 @@ export interface Metrics {
 }
 export interface Snapshot { time: number; metrics: Metrics; sensors: SensorSnapshot[]; events: SimEvent[]; eventVersion: number }
 
-const MASS: Record<Kind, number> = { cow: 1, deer: 0.35, fox: 0.08 };
-const LABEL: Record<Kind, string> = { cow: 'Cow', deer: 'Deer', fox: 'Fox' };
+const MASS: Record<Kind, number> = { cow: 1, deer: 0.35, fox: 0.08, wild_boar: 0.55, elephant: 3.8, lion: 0.9 };
+const LABEL: Record<Kind, string> = { cow: 'Cow', deer: 'Deer', fox: 'Fox', wild_boar: 'Wild boar', elephant: 'Elephant', lion: 'Lion' };
 export const SENSOR_ACTIVE_ON = 0.15;
 export const SENSOR_ACTIVE_OFF = 0.09;
 export const SENSOR_WARNING = 0.9;
@@ -88,6 +92,7 @@ export class Simulation {
   events: SimEvent[] = [];
   eventVersion = 0;
   wildlifeEnabled = true;
+  threatRadius = 22;
   private nextEventId = 1;
   private nextIntrusionId = 1;
   private sampleClock = 0;
@@ -127,47 +132,33 @@ export class Simulation {
   }
 
   /**
-   * Add a scripted deer outside the south fence.
-   * Its movement is handled separately so normal wildlife boundary rules
-   * remain unchanged.
+   * Spawn a scripted wildlife intrusion from the south approach.
+   * The south gate is centred at x=0; jump and perimeter approaches use x=12.
    */
-  createIntrusion(): string {
+  createIntrusion(kind: IntrusionKind = 'deer', mode: EntryMode = 'jump'): string {
     const id = `IN-${String(this.nextIntrusionId++).padStart(3, '0')}`;
-    const a = this.newAnimal(
-      'deer',
-      this.wildlife.length,
-      id,
-      12,
-      70,
-      12,
-      70,
-    );
-
+    const startX = mode === 'gate' ? 0 : 12;
+    const a = this.newAnimal(kind, this.wildlife.length, id, startX, 70, startX, 70);
     a.behavior = 'walk';
     a.intent = 'approach';
     a.heading = Math.PI;
-    a.walkSpeed = 2.8;
+    a.walkSpeed = kind === 'elephant' ? 1.8 : kind === 'lion' ? 3.2 : kind === 'wild_boar' ? 2.8 : 2.8;
     a.timer = 9999;
     a.intrusionStage = 'approach';
+    a.intrusionMode = mode;
     a.intrusionElapsed = 0;
     a.jumpHeight = 0;
     a.headDown = 0;
     a.lie = 0;
-
     this.wildlife.push(a);
-    this.pushEvent(
-      'intrusion',
-      `Intrusion simulation started: Deer ${id} approaching the south fence`,
-      'warning',
-    );
-
+    this.pushEvent('intrusion', `Intrusion simulation started: ${LABEL[kind]} ${id} using ${mode === 'approach' ? 'perimeter approach' : mode === 'gate' ? 'south gate' : 'fence jump'}`, 'warning');
     return id;
   }
 
   // ---------------------------------------------------------------- spawning
   private newAnimal(kind: Kind, index: number, id: string, x: number, z: number, homeX: number, homeZ: number): Animal {
     const r = this.rng;
-    const speedBase = kind === 'cow' ? range(r, 0.85, 1.2) : kind === 'deer' ? range(r, 1.2, 1.7) : range(r, 1.3, 1.8);
+    const speedBase = kind === 'cow' ? range(r, 0.85, 1.2) : kind === 'elephant' ? range(r, 0.65, 0.95) : kind === 'lion' ? range(r, 1.8, 2.3) : kind === 'wild_boar' ? range(r, 1.3, 1.8) : kind === 'deer' ? range(r, 1.2, 1.7) : range(r, 1.3, 1.8);
     return {
       id, kind, index, x, z, heading: r() * Math.PI * 2, speed: 0, angVel: 0,
       behavior: 'idle', intent: 'wander', timer: range(r, 0.5, 8),
@@ -226,8 +217,32 @@ export class Simulation {
     const wildCfg: MotionCfg = { accel: 1.0, decel: 1.4, turnMax: 1.2, sepRadius: 2.0, boundary: (a) => this.wildBoundary(a) };
 
     for (const a of this.cows) {
-      a.timer -= dt;
-      if (a.timer <= 0) this.chooseCowBehavior(a);
+      const threat = this.nearestIntruder(a);
+      if (threat && threat.distance <= this.threatRadius) {
+        if ((a.panicTimer ?? 0) <= 0) this.pushEvent('wildlife', `HERD PANIC: Cow ${a.id} reacting to ${LABEL[threat.animal.kind]} ${threat.animal.id}`, 'warning');
+        a.panicTimer = 7;
+        const away = Math.atan2(a.x - threat.animal.x, a.z - threat.animal.z);
+        const spread = ((a.index % 7) - 3) * 0.13;
+        const heading = away + spread;
+        const distance = 13 + (a.index % 4) * 2;
+        a.goalX = clamp(a.x + Math.sin(heading) * distance, -FARM_HALF + 9, FARM_HALF - 9);
+        a.goalZ = clamp(a.z + Math.cos(heading) * distance, -FARM_HALF + 9, FARM_HALF - 9);
+        a.behavior = 'walk';
+        a.intent = 'herd';
+        a.headDown = 0;
+        a.lie = 0;
+        a.timer = 7;
+      } else if ((a.panicTimer ?? 0) > 0) {
+        a.panicTimer = Math.max(0, (a.panicTimer ?? 0) - dt);
+        if (a.panicTimer === 0) {
+          this.pushEvent('wildlife', `Herd settling: Cow ${a.id} has left panic state`, 'notice');
+          a.timer = 0;
+        }
+      }
+      if ((a.panicTimer ?? 0) <= 0) {
+        a.timer -= dt;
+        if (a.timer <= 0) this.chooseCowBehavior(a);
+      }
       this.move(a, dt, this.cows, cowCfg);
     }
     for (const a of this.wildlife) {
@@ -259,72 +274,81 @@ export class Simulation {
   }
 
   private advanceIntrusion(a: Animal, dt: number) {
-    a.heading = Math.PI;
-    a.behavior = 'walk';
-    a.intent = 'approach';
     a.headDown = 0;
     a.lie = 0;
+    const mode = a.intrusionMode ?? 'jump';
+    if (a.intrusionStage === 'perimeter') { a.speed = 0; a.behavior = 'idle'; return; }
 
     if (a.intrusionStage === 'approach') {
+      const targetX = mode === 'gate' ? 0 : 12;
       const targetZ = 58.5;
-      const previousZ = a.z;
-      a.z = Math.max(targetZ, a.z - 2.8 * dt);
-      a.speed = dt > 0 ? (previousZ - a.z) / dt : 0;
+      const dx = targetX - a.x, dz = targetZ - a.z;
+      const distance = Math.hypot(dx, dz);
+      const step = Math.min(distance, a.walkSpeed * dt);
+      if (distance > 1e-5) {
+        a.x += (dx / distance) * step;
+        a.z += (dz / distance) * step;
+        a.heading = Math.atan2(dx, dz);
+      }
+      a.speed = dt > 0 ? step / dt : 0;
       a.phase += a.speed * Math.PI * 2 * dt;
-
-      if (a.z <= targetZ) {
-        a.intrusionStage = 'jump';
-        a.intrusionElapsed = 0;
-        this.pushEvent(
-          'intrusion',
-          `Deer ${a.id} reached the south fence and began jumping`,
-          'warning',
-        );
-        this.pushEvent(
-          'camera',
-          `Camera network flagged an intrusion at the south fence: ${a.id}`,
-          'notice',
-        );
+      if (distance <= step + 1e-5) {
+        a.x = targetX; a.z = targetZ;
+        if (mode === 'approach') {
+          a.intrusionStage = 'perimeter';
+          this.pushEvent('intrusion', `PERIMETER ALERT: ${LABEL[a.kind]} ${a.id} reached the south fence but did not enter`, 'warning');
+        } else if (mode === 'gate') {
+          a.intrusionStage = 'inside';
+          a.intrusionElapsed = 0;
+          this.pushEvent('intrusion', `GATE ENTRY: ${LABEL[a.kind]} ${a.id} is entering through the south gate`, 'warning');
+          this.pushEvent('camera', `Camera CAM06 flagged movement at the south gate: ${a.id}`, 'notice');
+        } else {
+          a.intrusionStage = 'jump';
+          a.intrusionElapsed = 0;
+          this.pushEvent('intrusion', `${LABEL[a.kind]} ${a.id} reached the south fence and began jumping`, 'warning');
+          this.pushEvent('camera', `Camera network flagged an intrusion at the south fence: ${a.id}`, 'notice');
+        }
       }
       return;
     }
 
     if (a.intrusionStage === 'jump') {
-      const duration = 1.15;
+      const duration = a.kind === 'elephant' ? 1.5 : 1.15;
       a.intrusionElapsed = (a.intrusionElapsed ?? 0) + dt;
       const progress = clamp(a.intrusionElapsed / duration, 0, 1);
-
       a.z = 58.5 - 8 * progress;
-      a.jumpHeight = Math.sin(progress * Math.PI) * 2.2;
+      a.jumpHeight = Math.sin(progress * Math.PI) * (a.kind === 'deer' ? 2.2 : a.kind === 'lion' ? 1.8 : 1.4);
       a.speed = 8 / duration;
       a.phase += a.speed * Math.PI * 2 * dt;
-
       if (progress >= 1) {
-        a.z = 50.5;
-        a.jumpHeight = 0;
-        a.intrusionStage = 'inside';
-        a.intrusionElapsed = 0;
-        this.pushEvent(
-          'intrusion',
-          `INTRUSION CONFIRMED: Deer ${a.id} jumped the south fence and landed inside the farm`,
-          'warning',
-        );
+        a.z = 50.5; a.jumpHeight = 0; a.intrusionStage = 'inside'; a.intrusionElapsed = 0;
+        this.pushEvent('intrusion', `INTRUSION CONFIRMED: ${LABEL[a.kind]} ${a.id} crossed the south fence and landed inside the farm`, 'warning');
       }
       return;
     }
 
-    // After landing, move a short distance into the farm and remain there.
-    const insideTargetZ = 44.5;
+    // Gate entry moves through the 8 m opening; all successful entries then move into the pasture.
+    const targetZ = 44.5;
     const previousZ = a.z;
-    a.z = Math.max(insideTargetZ, a.z - 1.6 * dt);
+    a.z = Math.max(targetZ, a.z - (mode === 'gate' && (a.intrusionElapsed ?? 0) < 1.5 ? 2.0 : 1.6) * dt);
     a.speed = dt > 0 ? (previousZ - a.z) / dt : 0;
     a.phase += a.speed * Math.PI * 2 * dt;
     a.jumpHeight = 0;
-
-    if (a.z <= insideTargetZ) {
-      a.speed = 0;
-      a.behavior = 'idle';
+    a.intrusionElapsed = (a.intrusionElapsed ?? 0) + dt;
+    if (a.z <= targetZ) {
+      a.speed = 0; a.behavior = 'idle';
+      if (mode === 'gate') a.intrusionMode = 'gate';
     }
+  }
+
+  private nearestIntruder(cow: Animal): { animal: Animal; distance: number } | null {
+    let nearest: { animal: Animal; distance: number } | null = null;
+    for (const animal of this.wildlife) {
+      if (!animal.intrusionStage || animal.intrusionStage === 'perimeter') continue;
+      const distance = Math.hypot(animal.x - cow.x, animal.z - cow.z);
+      if (!nearest || distance < nearest.distance) nearest = { animal, distance };
+    }
+    return nearest;
   }
 
   private move(a: Animal, dt: number, group: Animal[], cfg: MotionCfg) {
@@ -345,7 +369,7 @@ export class Simulation {
       const diff = wrap(Math.atan2(vx, vz) - a.heading);
       const target = clamp(diff * 1.8, -cfg.turnMax, cfg.turnMax);
       a.angVel += (target - a.angVel) * Math.min(1, dt * 3.5);
-      desired = a.walkSpeed * Math.max(0.2, Math.cos(Math.min(Math.abs(diff), Math.PI / 2))) * (dist < 4 ? clamp(dist / 4, 0.35, 1) : 1);
+      desired = a.walkSpeed * ((a.kind === 'cow' && (a.panicTimer ?? 0) > 0) ? 2.0 : 1) * Math.max(0.2, Math.cos(Math.min(Math.abs(diff), Math.PI / 2))) * (dist < 4 ? clamp(dist / 4, 0.35, 1) : 1);
       if (dist < 1.6) a.timer = 0;
     } else {
       a.angVel *= Math.max(0, 1 - dt * 4);
