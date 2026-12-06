@@ -132,6 +132,25 @@ describe('scripted wildlife intrusions', () => {
     expect(sim.events.some((e) => e.message.includes('HERD PANIC'))).toBe(true);
   });
 
+  it('propagates the flight response through neighbouring cattle', () => {
+    const sim = new Simulation(19);
+    sim.createIntrusion('lion', 'jump');
+    sim.threatRadius = 22;
+    sim.cows.forEach((cow, i) => {
+      cow.x = i === 0 ? 12 : i === 1 ? 22 : i === 2 ? 32 : -40 - i;
+      cow.z = i < 3 ? 50 : -40;
+      cow.behavior = 'idle';
+      cow.intent = 'wander';
+      cow.timer = 9999;
+      cow.speed = 0;
+    });
+    sim.advance(0.05);
+    expect(sim.cows[0].panicTimer).toBeGreaterThan(0);
+    expect(sim.cows[1].panicTimer).toBeGreaterThan(0);
+    expect(sim.cows[2].panicTimer).toBeGreaterThan(0);
+    expect(sim.cows[2].intent).toBe('herd');
+  });
+
   it('gradually recovers cattle after the threat leaves the radius', () => {
     const sim = new Simulation(16);
     const id = sim.createIntrusion('fox', 'jump');
