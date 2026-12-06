@@ -43,6 +43,7 @@ export function MobileFeedPublisher() {
       simulationTime: sim.time,
       simulationStatus: ui.status,
       simulationSpeed: ui.speed,
+      herdThreatRadius: sim.threatRadius,
       wildlifeEnabled: sim.wildlifeEnabled,
       metrics: sim.snapshot().metrics,
       animals,
