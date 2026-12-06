@@ -329,14 +329,18 @@ export class Simulation {
       return;
     }
 
-    // Gate entry moves through the 8 m opening; all successful entries then move into the pasture.
+    // Gate entry moves through the 8 m opening; successful entries then move into the pasture.
     const targetZ = 44.5;
     const previousZ = a.z;
     a.z = Math.max(targetZ, a.z - (mode === 'gate' && (a.intrusionElapsed ?? 0) < 1.5 ? 2.0 : 1.6) * dt);
     a.speed = dt > 0 ? (previousZ - a.z) / dt : 0;
     a.phase += a.speed * Math.PI * 2 * dt;
     a.jumpHeight = 0;
-    a.intrusionElapsed = (a.intrusionElapsed ?? 0) + dt;
+    const elapsed = a.intrusionElapsed ?? 0;
+    a.intrusionElapsed = elapsed + dt;
+    if (elapsed <= 18 && (a.intrusionElapsed ?? 0) > 18) {
+      this.pushEvent('intrusion', `Intrusion alert de-escalating: ${LABEL[a.kind]} ${a.id} has stopped advancing; herd recovery can begin`, 'notice');
+    }
     if (a.z <= targetZ) {
       a.speed = 0; a.behavior = 'idle';
       if (mode === 'gate') a.intrusionMode = 'gate';
@@ -346,7 +350,7 @@ export class Simulation {
   private nearestIntruder(cow: Animal): { animal: Animal; distance: number } | null {
     let nearest: { animal: Animal; distance: number } | null = null;
     for (const animal of this.wildlife) {
-      if (!animal.intrusionStage || animal.intrusionStage === 'perimeter') continue;
+      if (!animal.intrusionStage || animal.intrusionStage === 'perimeter' || (animal.intrusionStage === 'inside' && (animal.intrusionElapsed ?? 0) > 18)) continue;
       const distance = Math.hypot(animal.x - cow.x, animal.z - cow.z);
       if (!nearest || distance < nearest.distance) nearest = { animal, distance };
     }
