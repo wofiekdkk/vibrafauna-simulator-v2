@@ -128,6 +128,23 @@ export class Simulation {
     this.pushEvent('system', announce ? 'Simulation reset to initial state' : `Simulation initialised (seed ${seed}, simulated sensors)`, 'info');
   }
 
+  /** Toggle a simulated sensor connection without changing its configured default. */
+  setSensorConnection(sensorId: string, connected: boolean): boolean {
+    const sensor = this.sensors.find((item) => item.def.id === sensorId);
+    if (!sensor || sensor.connected === connected) return false;
+    sensor.connected = connected;
+    sensor.status = connected ? 'online' : 'offline';
+    sensor.rms = connected ? 0.02 : 0;
+    sensor.rms2 = connected ? 0.0004 : 0;
+    sensor.peak = connected ? 0.02 : 0;
+    sensor.domSource = null;
+    sensor.domDist = 0;
+    sensor.domAmp = 0;
+    sensor.history = new Array(HISTORY_LEN).fill(connected ? 0.02 : 0);
+    this.pushEvent('system', connected ? `Sensor ${sensorId} connection restored` : `Sensor ${sensorId} manually disconnected for fault simulation`, connected ? 'info' : 'warning');
+    return true;
+  }
+
   pushEvent(type: EventType, message: string, severity: Severity = 'info') {
     this.events.push({ id: this.nextEventId++, t: this.time, type, severity, message });
     if (this.events.length > MAX_EVENTS) this.events.shift();
