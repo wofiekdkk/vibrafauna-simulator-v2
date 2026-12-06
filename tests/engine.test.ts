@@ -111,6 +111,27 @@ describe('scripted wildlife intrusions', () => {
     expect(cow.behavior).toBe('walk');
     expect(sim.events.some((e) => e.message.includes('HERD PANIC'))).toBe(true);
   });
+
+  it('gradually recovers cattle after the threat leaves the radius', () => {
+    const sim = new Simulation(16);
+    const id = sim.createIntrusion('fox', 'jump');
+    sim.cows.forEach((cow, i) => {
+      cow.x = i === 0 ? 12 : 42 + i * 0.1;
+      cow.z = i === 0 ? 50 : 42;
+      cow.behavior = 'idle';
+      cow.timer = 9999;
+      cow.speed = 0;
+    });
+    sim.advance(0.05);
+    const cow = sim.cows[0];
+    expect(cow.panicTimer).toBeGreaterThan(0);
+    const intruder = sim.wildlife.find((a) => a.id === id)!;
+    intruder.x = 80;
+    intruder.z = 80;
+    sim.advance(8);
+    expect(cow.panicTimer).toBe(0);
+    expect(sim.events.some((e) => e.message.includes('Herd settling'))).toBe(true);
+  });
 });
 
 describe('reset and bounds', () => {
