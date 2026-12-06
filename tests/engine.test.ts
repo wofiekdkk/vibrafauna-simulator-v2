@@ -61,7 +61,8 @@ describe('scripted wildlife intrusions', () => {
     const intruder = sim.wildlife.find((a) => a.id === id)!;
     expect(intruder.kind).toBe('wild_boar');
     expect(intruder.intrusionStage).toBe('inside');
-    expect(intruder.z).toBeCloseTo(44.5, 1);
+    expect(intruder.z).toBeLessThan(44.5);
+    expect(intruder.speed).toBeGreaterThan(0.2);
     expect(sim.events.some((e) => e.message.includes('GATE ENTRY'))).toBe(true);
   });
 
@@ -72,6 +73,25 @@ describe('scripted wildlife intrusions', () => {
     const intruder = sim.wildlife.find((a) => a.id === id)!;
     expect(intruder.intrusionMode).toBe('gate');
     expect(sim.events.some((e) => e.message.includes('GATE ENTRY'))).toBe(true);
+  });
+
+  it.each(['north', 'east', 'west'] as const)('supports a %s-side fence crossing and continues into the pasture', (side) => {
+    const sim = new Simulation(31);
+    const id = sim.createIntrusion('wild_boar', 'jump', side);
+    sim.advance(22);
+    const intruder = sim.wildlife.find((a) => a.id === id)!;
+    expect(intruder.intrusionDirection).toBe(side);
+    expect(intruder.intrusionStage).toBe('inside');
+    expect(Math.max(Math.abs(intruder.x), Math.abs(intruder.z))).toBeLessThan(FARM_HALF);
+    expect(intruder.speed).toBeGreaterThan(0.2);
+    expect(sim.events.some((e) => e.message.includes(`crossed the ${side} fence`))).toBe(true);
+  });
+
+  it('chooses a valid perimeter when random direction is requested', () => {
+    const sim = new Simulation(44);
+    const id = sim.createIntrusion('deer', 'jump', 'random');
+    const intruder = sim.wildlife.find((a) => a.id === id)!;
+    expect(['north', 'south', 'east', 'west']).toContain(intruder.intrusionDirection);
   });
 
   it('stops at the perimeter for approach-only events', () => {
@@ -128,6 +148,7 @@ describe('scripted wildlife intrusions', () => {
     const intruder = sim.wildlife.find((a) => a.id === id)!;
     intruder.x = 80;
     intruder.z = 80;
+    intruder.intrusionStage = 'perimeter';
     sim.advance(8);
     expect(cow.panicTimer).toBe(0);
     expect(sim.events.some((e) => e.message.includes('Herd settling'))).toBe(true);
