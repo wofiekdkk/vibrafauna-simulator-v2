@@ -42,6 +42,26 @@ describe('sensor response', () => {
     expect(s.rms).toBeLessThan(0.06);
     expect(s.status).toBe('online');
   });
+  it('reconnects the west perimeter sensor and can simulate another outage', () => {
+    const sim = new Simulation(5);
+    const west = sim.sensors.find((sensor) => sensor.def.id === 'S10')!;
+    expect(west.connected).toBe(false);
+    expect(west.status).toBe('offline');
+    expect(sim.snapshot().metrics.sensorsOnline).toBe(9);
+
+    expect(sim.setSensorConnection('S10', true)).toBe(true);
+    expect(west.connected).toBe(true);
+    expect(west.status).toBe('online');
+    expect(sim.snapshot().metrics.sensorsOnline).toBe(10);
+    expect(sim.readings().some((reading) => reading.sensorId === 'S10')).toBe(true);
+    expect(sim.events.some((event) => event.message.includes('S10 connection restored'))).toBe(true);
+
+    expect(sim.setSensorConnection('S10', false)).toBe(true);
+    expect(west.connected).toBe(false);
+    expect(west.status).toBe('offline');
+    expect(sim.snapshot().metrics.sensorsOnline).toBe(9);
+  });
+
   it('nearer sensor responds more strongly than a distant one', () => {
     const sim = new Simulation(2);
     sim.wildlifeEnabled = false;
