@@ -156,6 +156,12 @@ describe('scripted wildlife intrusions', () => {
     expect(sim.cows[1].panicTimer).toBeGreaterThan(0);
     expect(sim.cows[2].panicTimer).toBeGreaterThan(0);
     expect(sim.cows[2].intent).toBe('herd');
+
+    const before = sim.cows.slice(0, 3).map((cow) => ({ x: cow.x, z: cow.z }));
+    sim.advance(2.5);
+    sim.cows.slice(0, 3).forEach((cow, i) => {
+      expect(Math.hypot(cow.x - before[i].x, cow.z - before[i].z)).toBeGreaterThan(0.5);
+    });
   });
 
   it('gradually recovers cattle after the threat leaves the radius', () => {
