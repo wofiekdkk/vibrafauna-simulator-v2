@@ -28,4 +28,22 @@ export const FOX: QuadSpec = {
   earL: 0.08, tailL: 0.45, tail: 'bushy', color: '#c4622a', muzzle: '#efe3d0', tailTip: '#f4ead8', hoof: '#1c1612',
   antlers: false, udder: false, swing: 0.55, grazeReach: 1.2,
 };
-export const SPECS: Record<Kind, QuadSpec> = { cow: COW, deer: DEER, fox: FOX };
+export const WILD_BOAR: QuadSpec = {
+  kind: 'wild_boar', bodyL: 1.05, bodyH: 0.55, bodyW: 0.52, legLen: 0.48, legR: 0.075, legX: 0.19, legZ: 0.34,
+  neckL: 0.28, neckR: 0.16, neckBase: -0.18, headL: 0.34, headW: 0.27, headH: 0.25,
+  earL: 0.16, tailL: 0.2, tail: 'short', color: '#554033', muzzle: '#92745d', tailTip: '#33251d', hoof: '#211b17',
+  antlers: false, udder: false, swing: 0.48, grazeReach: 0.8,
+};
+export const ELEPHANT: QuadSpec = {
+  kind: 'elephant', bodyL: 2.35, bodyH: 1.45, bodyW: 1.35, legLen: 0.95, legR: 0.18, legX: 0.48, legZ: 0.78,
+  neckL: 0.38, neckR: 0.34, neckBase: -0.05, headL: 0.68, headW: 0.62, headH: 0.62,
+  earL: 0.78, tailL: 0.62, tail: 'hang', color: '#85847d', muzzle: '#77766f', tailTip: '#686760', hoof: '#55554f',
+  antlers: false, udder: false, swing: 0.18, grazeReach: 0.45,
+};
+export const LION: QuadSpec = {
+  kind: 'lion', bodyL: 1.55, bodyH: 0.78, bodyW: 0.68, legLen: 0.68, legR: 0.09, legX: 0.27, legZ: 0.52,
+  neckL: 0.4, neckR: 0.19, neckBase: -0.22, headL: 0.38, headW: 0.31, headH: 0.3,
+  earL: 0.13, tailL: 0.95, tail: 'hang', color: '#b9853f', muzzle: '#d7b77f', tailTip: '#2d2117', hoof: '#3a2b20',
+  antlers: false, udder: false, swing: 0.42, grazeReach: 0.75,
+};
+export const SPECS: Record<Kind, QuadSpec> = { cow: COW, deer: DEER, fox: FOX, wild_boar: WILD_BOAR, elephant: ELEPHANT, lion: LION };
