@@ -117,7 +117,7 @@ export function Quadruped({ kind, index }: { kind: Kind; index: number }) {
             {kind === 'lion' && <P g="sphere" c="#80502b" p={[0, 0, -headL * 0.16]} s={[headW * 0.82, headH * 0.92, headL * 0.78]} cast />}
             <P g="sphere" c={base} s={[headW / 2, headH / 2, headL / 2]} cast />
             <P g="sphere" c={spec.muzzle} p={[0, -headH * 0.15, headL * 0.42]} s={[headW * 0.42, headH * 0.38, headL * 0.25]} />
-            {kind === 'elephant' && <><P g="cyl" c="#77766f" p={[0, -headH * 0.55, headL * 0.48]} s={[0.11, headL * 0.82, 0.11]} r={[0.85, 0, 0]} /><P g="cone" c="#e7dfc8" p={[headW * 0.48, -headH * 0.28, headL * 0.25]} s={[0.08, 0.42, 0.08]} r={[0, 0, -0.3]} /><P g="cone" c="#e7dfc8" p={[-headW * 0.48, -headH * 0.28, headL * 0.25]} s={[0.08, 0.42, 0.08]} r={[0, 0, 0.3]} /></>}
+            {kind === 'elephant' && <><P g="cyl" c="#77766f" p={[0, -headH * 0.55, headL * 0.48]} s={[0.11, headL * 0.82, 0.11]} r={[2.2, 0, 0]} /><P g="cone" c="#e7dfc8" p={[headW * 0.48, -headH * 0.28, headL * 0.25]} s={[0.08, 0.42, 0.08]} r={[0, 0, -0.3]} /><P g="cone" c="#e7dfc8" p={[-headW * 0.48, -headH * 0.28, headL * 0.25]} s={[0.08, 0.42, 0.08]} r={[0, 0, 0.3]} /></>}
             {kind === 'wild_boar' && <><P g="cone" c="#e8d9b8" p={[headW * 0.43, -headH * 0.05, headL * 0.32]} s={[0.07, 0.22, 0.07]} r={[0, 0, -0.55]} /><P g="cone" c="#e8d9b8" p={[-headW * 0.43, -headH * 0.05, headL * 0.32]} s={[0.07, 0.22, 0.07]} r={[0, 0, 0.55]} /></>}
             {[1, -1].map((s) => (
               <group key={s}>
