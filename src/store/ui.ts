@@ -12,8 +12,8 @@ interface UIState {
   status: Status; speed: number; timeOfDay: TimeOfDay;
   showSensors: boolean; showCameras: boolean; showWildlife: boolean; showOverlays: boolean;
   selectedSensor: string | null; selectedCamera: string | null;
-  intrusionKind: IntrusionKind; entryMode: EntryMode;
-  setIntrusionKind: (kind: IntrusionKind) => void; setEntryMode: (mode: EntryMode) => void;
+  intrusionKind: IntrusionKind; entryMode: EntryMode; threatRadius: number;
+  setIntrusionKind: (kind: IntrusionKind) => void; setEntryMode: (mode: EntryMode) => void; setThreatRadius: (radius: number) => void;
   start: () => void; pause: () => void; resume: () => void; reset: () => void;
   createIntrusion: () => void;
   setSpeed: (s: number) => void; setTimeOfDay: (t: TimeOfDay) => void;
@@ -26,9 +26,10 @@ export const useUI = create<UIState>((set, get) => ({
   status: 'ready', speed: 1, timeOfDay: 'day',
   showSensors: true, showCameras: true, showWildlife: true, showOverlays: true,
   selectedSensor: null, selectedCamera: null,
-  intrusionKind: 'deer', entryMode: 'jump',
-  setIntrusionKind: (intrusionKind) => set({ intrusionKind }),
+  intrusionKind: 'deer', entryMode: 'jump', threatRadius: 22,
+  setIntrusionKind: (intrusionKind) => set((state) => ({ intrusionKind, entryMode: intrusionKind === 'elephant' && state.entryMode === 'jump' ? 'gate' : state.entryMode })),
   setEntryMode: (entryMode) => set({ entryMode }),
+  setThreatRadius: (threatRadius) => { sim.threatRadius = threatRadius; set({ threatRadius }); },
   start: () => { set({ status: 'running' }); sim.pushEvent('system', 'Simulation started'); publishSnapshot(); },
   pause: () => { if (get().status !== 'running') return; set({ status: 'paused' }); sim.pushEvent('system', 'Simulation paused'); publishSnapshot(); },
   resume: () => { if (get().status !== 'paused') return; set({ status: 'running' }); sim.pushEvent('system', 'Simulation resumed'); publishSnapshot(); },
