@@ -38,6 +38,10 @@ export function Controls() {
             <option value="approach">Approach only</option>
           </select>
         </label>
+        <label className="flex items-center gap-2 text-xs text-slate-400">
+          Herd threat {ui.threatRadius}m
+          <input aria-label="Herd threat radius" type="range" min={10} max={40} step={1} value={ui.threatRadius} onChange={(e) => ui.setThreatRadius(Number(e.target.value))} className="w-20 accent-amber-500" />
+        </label>
         <button
           className={`${btn} border-amber-500 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30`}
           onClick={ui.createIntrusion}
