@@ -50,7 +50,7 @@ export const CAMERA_DEFS: CameraDef[] = [
   { id: 'CAM03', name: 'Feeding Area', x: 6, z: -35, height: 5, targetX: 20, targetY: 0, targetZ: -22, fov: 55, zoneId: 'feed', area: 'Feeding troughs & hay', range: 28 },
   { id: 'CAM04', name: 'Water Hole', x: 47, z: 36, height: 5, targetX: 34, targetY: 0, targetZ: 24, fov: 55, zoneId: 'water', area: 'Pond & drinking area', range: 26 },
   { id: 'CAM05', name: 'Central Field', x: 16, z: 14, height: 7, targetX: 0, targetY: 0, targetZ: 0, fov: 65, zoneId: 'central', area: 'Central field & main path', range: 28 },
-  { id: 'CAM06', name: 'South Pasture', x: -6, z: 46, height: 5, targetX: -22, targetY: 0, targetZ: 28, fov: 60, zoneId: 'grass', area: 'Open grassland', range: 30 },
+  { id: 'CAM06', name: 'South Gate', x: -6, z: 46, height: 5, targetX: 0, targetY: 0, targetZ: 56, fov: 60, zoneId: 'grass', area: 'South gate entrance and fence line', range: 30 },
   { id: 'CAM07', name: 'North Approach', x: 14, z: -50, height: 6, targetX: 0, targetY: 0, targetZ: -62, fov: 60, zoneId: 'appN', area: 'North fence line & forest edge', range: 22 },
   { id: 'CAM08', name: 'East Approach', x: 47, z: 8, height: 6, targetX: 63, targetY: 0, targetZ: -4, fov: 60, zoneId: 'appE', area: 'East fence line & forest edge', range: 24 },
 ];
