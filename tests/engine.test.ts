@@ -53,6 +53,57 @@ describe('sensor response', () => {
   });
 });
 
+describe('scripted wildlife intrusions', () => {
+  it('supports a south-gate entry without a fence jump', () => {
+    const sim = new Simulation(11);
+    const id = sim.createIntrusion('wild_boar', 'gate');
+    sim.advance(20);
+    const intruder = sim.wildlife.find((a) => a.id === id)!;
+    expect(intruder.kind).toBe('wild_boar');
+    expect(intruder.intrusionStage).toBe('inside');
+    expect(intruder.z).toBeCloseTo(44.5, 1);
+    expect(sim.events.some((e) => e.message.includes('GATE ENTRY'))).toBe(true);
+  });
+
+  it('stops at the perimeter for approach-only events', () => {
+    const sim = new Simulation(12);
+    const id = sim.createIntrusion('fox', 'approach');
+    sim.advance(8);
+    const intruder = sim.wildlife.find((a) => a.id === id)!;
+    expect(intruder.intrusionStage).toBe('perimeter');
+    expect(intruder.z).toBeCloseTo(58.5, 1);
+    expect(sim.events.some((e) => e.message.includes('did not enter'))).toBe(true);
+  });
+
+  it('confirms a fence jump and emits a camera event', () => {
+    const sim = new Simulation(13);
+    const id = sim.createIntrusion('deer', 'jump');
+    sim.advance(12);
+    const intruder = sim.wildlife.find((a) => a.id === id)!;
+    expect(intruder.intrusionStage).toBe('inside');
+    expect(sim.events.some((e) => e.message.includes('INTRUSION CONFIRMED'))).toBe(true);
+    expect(sim.events.some((e) => e.type === 'camera')).toBe(true);
+  });
+
+  it('triggers cattle flight response inside the configured threat radius', () => {
+    const sim = new Simulation(14);
+    const id = sim.createIntrusion('lion', 'jump');
+    sim.cows.forEach((cow, i) => {
+      cow.x = i === 0 ? 12 : 42 + i * 0.1;
+      cow.z = i === 0 ? 50 : 42;
+      cow.behavior = 'idle';
+      cow.timer = 9999;
+      cow.speed = 0;
+    });
+    sim.advance(0.05);
+    const cow = sim.cows[0];
+    expect(sim.wildlife.some((a) => a.id === id)).toBe(true);
+    expect(cow.panicTimer).toBeGreaterThan(0);
+    expect(cow.behavior).toBe('walk');
+    expect(sim.events.some((e) => e.message.includes('HERD PANIC'))).toBe(true);
+  });
+});
+
 describe('reset and bounds', () => {
   it('reset restores the seeded initial state and clears events', () => {
     const sim = new Simulation(7);
