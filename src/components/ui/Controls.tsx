@@ -2,7 +2,7 @@
 import { useUI, type TimeOfDay, type ToggleKey } from '@/store/ui';
 import { useSnapshot } from '@/store/snapshot';
 import { fmtT } from './fmt';
-import type { IntrusionKind, EntryMode } from '@/sim/engine';
+import type { IntrusionKind, EntryMode, EntryDirection } from '@/sim/engine';
 
 const btn = 'px-3 py-1.5 rounded text-xs font-medium border transition-colors';
 const on = 'bg-emerald-600/30 border-emerald-500 text-emerald-200';
@@ -36,6 +36,16 @@ export function Controls() {
             <option value="jump">Jump fence</option>
             <option value="gate">Open gate</option>
             <option value="approach">Approach only</option>
+          </select>
+        </label>
+        <label className="flex items-center gap-1 text-xs text-slate-400">
+          Direction
+          <select className={`${btn} ${off}`} value={ui.entryDirection} onChange={(e) => ui.setEntryDirection(e.target.value as EntryDirection)}>
+            <option value="random">Random side</option>
+            <option value="north">North</option>
+            <option value="south">South</option>
+            <option value="east">East</option>
+            <option value="west">West</option>
           </select>
         </label>
         <label className="flex items-center gap-2 text-xs text-slate-400">
