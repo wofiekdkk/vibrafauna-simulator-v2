@@ -117,6 +117,13 @@ describe('scripted wildlife intrusions', () => {
   it('triggers cattle flight response inside the configured threat radius', () => {
     const sim = new Simulation(14);
     const id = sim.createIntrusion('lion', 'jump');
+    const intruder = sim.wildlife.find((animal) => animal.id === id)!;
+    // Isolate the herd-response rule from the perimeter-entry animation:
+    // place the lion just inside the farm, close to the first cow.
+    intruder.x = 12;
+    intruder.z = 48;
+    intruder.intrusionStage = 'inside';
+    intruder.intrusionElapsed = 0;
     sim.cows.forEach((cow, i) => {
       cow.x = i === 0 ? 12 : 42 + i * 0.1;
       cow.z = i === 0 ? 50 : 42;
