@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { sim, type IntrusionKind, type EntryMode } from '@/sim/instance';
+import { sim } from '@/sim/instance';
+import type { IntrusionKind, EntryMode } from '@/sim/engine';
 import { CAMERA_BY_ID } from '@/sim/layout';
 import { publishSnapshot } from './snapshot';
 
