@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { sim } from '@/sim/instance';
-import type { IntrusionKind, EntryMode } from '@/sim/engine';
+import type { IntrusionKind, EntryMode, EntryDirection } from '@/sim/engine';
 import { CAMERA_BY_ID } from '@/sim/layout';
 import { publishSnapshot } from './snapshot';
 
@@ -12,8 +12,8 @@ interface UIState {
   status: Status; speed: number; timeOfDay: TimeOfDay;
   showSensors: boolean; showCameras: boolean; showWildlife: boolean; showOverlays: boolean;
   selectedSensor: string | null; selectedCamera: string | null;
-  intrusionKind: IntrusionKind; entryMode: EntryMode; threatRadius: number;
-  setIntrusionKind: (kind: IntrusionKind) => void; setEntryMode: (mode: EntryMode) => void; setThreatRadius: (radius: number) => void;
+  intrusionKind: IntrusionKind; entryMode: EntryMode; entryDirection: EntryDirection; threatRadius: number;
+  setIntrusionKind: (kind: IntrusionKind) => void; setEntryMode: (mode: EntryMode) => void; setEntryDirection: (direction: EntryDirection) => void; setThreatRadius: (radius: number) => void;
   start: () => void; pause: () => void; resume: () => void; reset: () => void;
   createIntrusion: () => void;
   setSpeed: (s: number) => void; setTimeOfDay: (t: TimeOfDay) => void;
@@ -26,9 +26,10 @@ export const useUI = create<UIState>((set, get) => ({
   status: 'ready', speed: 1, timeOfDay: 'day',
   showSensors: true, showCameras: true, showWildlife: true, showOverlays: true,
   selectedSensor: null, selectedCamera: null,
-  intrusionKind: 'deer', entryMode: 'jump', threatRadius: 22,
+  intrusionKind: 'deer', entryMode: 'jump', entryDirection: 'random', threatRadius: 22,
   setIntrusionKind: (intrusionKind) => set((state) => ({ intrusionKind, entryMode: intrusionKind === 'elephant' && state.entryMode === 'jump' ? 'gate' : state.entryMode })),
   setEntryMode: (entryMode) => set({ entryMode }),
+  setEntryDirection: (entryDirection) => set({ entryDirection }),
   setThreatRadius: (threatRadius) => { sim.threatRadius = threatRadius; set({ threatRadius }); },
   start: () => { set({ status: 'running' }); sim.pushEvent('system', 'Simulation started'); publishSnapshot(); },
   pause: () => { if (get().status !== 'running') return; set({ status: 'paused' }); sim.pushEvent('system', 'Simulation paused'); publishSnapshot(); },
@@ -36,7 +37,7 @@ export const useUI = create<UIState>((set, get) => ({
   reset: () => { sim.reset(); set({ status: 'ready', selectedSensor: null }); publishSnapshot(); },
   createIntrusion: () => {
     sim.wildlifeEnabled = true;
-    sim.createIntrusion(get().intrusionKind, get().entryMode);
+    sim.createIntrusion(get().intrusionKind, get().entryMode, get().entryDirection);
     set({ status: 'running', showWildlife: true });
     publishSnapshot();
   },
