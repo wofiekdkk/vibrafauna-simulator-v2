@@ -1,20 +1,25 @@
-'use client';
+﻿'use client';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { COW_COUNT } from '@/sim/engine';
+import { useSnapshot } from '@/store/snapshot';
 import { Quadruped } from '@/components/models/Quadruped';
 import { Terrain, Pond } from './Terrain';
 import { Environment } from './Environment';
 import { Lighting } from './Lighting';
 import { FrameLoop } from './FrameLoop';
+import { MobileFeedPublisher } from './MobileFeedPublisher';
+import { MobileCameraFramePublisher } from './MobileCameraFramePublisher';
 import { SensorMarkers, CameraMarkers } from './Markers';
 import { Overlays } from './Overlays';
 
 const COWS = Array.from({ length: COW_COUNT }, (_, i) => i);
-const WILD = Array.from({ length: 8 }, (_, i) => i);
 
 export default function FarmCanvas() {
+  const wildlifeCount = useSnapshot((s) => s.snap.metrics.wildlifeTotal);
+  const WILD = Array.from({ length: wildlifeCount }, (_, i) => i);
+
   return (
     <Canvas
       shadows
@@ -24,6 +29,8 @@ export default function FarmCanvas() {
       onCreated={({ gl }) => { gl.shadowMap.type = THREE.PCFSoftShadowMap; }}
     >
       <FrameLoop />
+      <MobileFeedPublisher />
+      <MobileCameraFramePublisher />
       <Lighting />
       <Terrain />
       <Pond />
@@ -37,3 +44,5 @@ export default function FarmCanvas() {
     </Canvas>
   );
 }
+
+

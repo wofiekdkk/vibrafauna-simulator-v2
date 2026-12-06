@@ -77,7 +77,7 @@ export function Quadruped({ kind, index }: { kind: Kind; index: number }) {
       if (!vis) return;
     }
     const pose = groundPose(a.x, a.z, a.heading, spec.legZ, spec.legX);
-    root.current.position.set(a.x, pose.y, a.z);
+    root.current.position.set(a.x, pose.y + (a.jumpHeight ?? 0), a.z);
     root.current.rotation.set(pose.pitch, a.heading, pose.roll, 'YXZ');
 
     const walk = Math.min(1, a.speed / 1.0);

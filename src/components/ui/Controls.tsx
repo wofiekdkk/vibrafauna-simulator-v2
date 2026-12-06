@@ -19,6 +19,12 @@ export function Controls() {
         {ui.status === 'running' && <button className={`${btn} ${off}`} onClick={ui.pause}>⏸ Pause</button>}
         {ui.status === 'paused' && <button className={`${btn} ${on}`} onClick={ui.resume}>▶ Resume</button>}
         <button className={`${btn} ${off}`} onClick={ui.reset}>⟲ Reset</button>
+        <button
+          className={`${btn} border-amber-500 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30`}
+          onClick={ui.createIntrusion}
+        >
+          + Create Intrusion
+        </button>
       </div>
       <div className="flex items-center gap-1 text-xs text-slate-400">Speed
         {[0.5, 1, 2, 4].map((s) => <button key={s} className={`${btn} ${ui.speed === s ? on : off}`} onClick={() => ui.setSpeed(s)}>{s}×</button>)}

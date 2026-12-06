@@ -18,6 +18,9 @@ export interface Animal {
   phase: number; headDown: number; lie: number;
   walkSpeed: number; sociability: number; homeX: number; homeZ: number;
   lastEventT: number; nearPerimeter: boolean; perimeterT: number;
+  intrusionStage?: 'approach' | 'jump' | 'inside';
+  intrusionElapsed?: number;
+  jumpHeight?: number;
 }
 
 /** A ground vibration produced by a moving animal this step. */
@@ -32,7 +35,7 @@ export interface SensorState {
   history: number[]; sampleT: number;
 }
 
-export type EventType = 'movement' | 'sensor' | 'wildlife' | 'camera' | 'system';
+export type EventType = 'movement' | 'sensor' | 'wildlife' | 'camera' | 'system' | 'intrusion';
 export type Severity = 'info' | 'notice' | 'warning';
 export interface SimEvent { id: number; t: number; type: EventType; severity: Severity; message: string }
 
@@ -86,6 +89,7 @@ export class Simulation {
   eventVersion = 0;
   wildlifeEnabled = true;
   private nextEventId = 1;
+  private nextIntrusionId = 1;
   private sampleClock = 0;
 
   constructor(seed = 1337) {
@@ -101,6 +105,7 @@ export class Simulation {
     this.time = 0;
     this.sampleClock = 0;
     this.nextEventId = 1;
+    this.nextIntrusionId = 1;
     this.events = [];
     this.sources = [];
     this.spawnCows();
@@ -119,6 +124,44 @@ export class Simulation {
     this.events.push({ id: this.nextEventId++, t: this.time, type, severity, message });
     if (this.events.length > MAX_EVENTS) this.events.shift();
     this.eventVersion++;
+  }
+
+  /**
+   * Add a scripted deer outside the south fence.
+   * Its movement is handled separately so normal wildlife boundary rules
+   * remain unchanged.
+   */
+  createIntrusion(): string {
+    const id = `IN-${String(this.nextIntrusionId++).padStart(3, '0')}`;
+    const a = this.newAnimal(
+      'deer',
+      this.wildlife.length,
+      id,
+      12,
+      70,
+      12,
+      70,
+    );
+
+    a.behavior = 'walk';
+    a.intent = 'approach';
+    a.heading = Math.PI;
+    a.walkSpeed = 2.8;
+    a.timer = 9999;
+    a.intrusionStage = 'approach';
+    a.intrusionElapsed = 0;
+    a.jumpHeight = 0;
+    a.headDown = 0;
+    a.lie = 0;
+
+    this.wildlife.push(a);
+    this.pushEvent(
+      'intrusion',
+      `Intrusion simulation started: Deer ${id} approaching the south fence`,
+      'warning',
+    );
+
+    return id;
   }
 
   // ---------------------------------------------------------------- spawning
@@ -188,6 +231,10 @@ export class Simulation {
       this.move(a, dt, this.cows, cowCfg);
     }
     for (const a of this.wildlife) {
+      if (a.intrusionStage) {
+        this.advanceIntrusion(a, dt);
+        continue;
+      }
       if (!this.wildlifeEnabled) { a.speed = 0; continue; }
       a.timer -= dt;
       if (a.timer <= 0) this.chooseWildBehavior(a);
@@ -203,10 +250,81 @@ export class Simulation {
       this.sources.push({ animalId: a.id, kind: a.kind, x: a.x, z: a.z, strength: a.speed * MASS[a.kind] * step });
     };
     this.cows.forEach(emit);
-    if (this.wildlifeEnabled) this.wildlife.forEach(emit);
+    this.wildlife
+      .filter((a) => this.wildlifeEnabled || !!a.intrusionStage)
+      .forEach(emit);
 
     // 2-4. propagate to sensors by distance, update smoothed RMS
     this.updateSensors(dt);
+  }
+
+  private advanceIntrusion(a: Animal, dt: number) {
+    a.heading = Math.PI;
+    a.behavior = 'walk';
+    a.intent = 'approach';
+    a.headDown = 0;
+    a.lie = 0;
+
+    if (a.intrusionStage === 'approach') {
+      const targetZ = 58.5;
+      const previousZ = a.z;
+      a.z = Math.max(targetZ, a.z - 2.8 * dt);
+      a.speed = dt > 0 ? (previousZ - a.z) / dt : 0;
+      a.phase += a.speed * Math.PI * 2 * dt;
+
+      if (a.z <= targetZ) {
+        a.intrusionStage = 'jump';
+        a.intrusionElapsed = 0;
+        this.pushEvent(
+          'intrusion',
+          `Deer ${a.id} reached the south fence and began jumping`,
+          'warning',
+        );
+        this.pushEvent(
+          'camera',
+          `Camera network flagged an intrusion at the south fence: ${a.id}`,
+          'notice',
+        );
+      }
+      return;
+    }
+
+    if (a.intrusionStage === 'jump') {
+      const duration = 1.15;
+      a.intrusionElapsed = (a.intrusionElapsed ?? 0) + dt;
+      const progress = clamp(a.intrusionElapsed / duration, 0, 1);
+
+      a.z = 58.5 - 8 * progress;
+      a.jumpHeight = Math.sin(progress * Math.PI) * 2.2;
+      a.speed = 8 / duration;
+      a.phase += a.speed * Math.PI * 2 * dt;
+
+      if (progress >= 1) {
+        a.z = 50.5;
+        a.jumpHeight = 0;
+        a.intrusionStage = 'inside';
+        a.intrusionElapsed = 0;
+        this.pushEvent(
+          'intrusion',
+          `INTRUSION CONFIRMED: Deer ${a.id} jumped the south fence and landed inside the farm`,
+          'warning',
+        );
+      }
+      return;
+    }
+
+    // After landing, move a short distance into the farm and remain there.
+    const insideTargetZ = 44.5;
+    const previousZ = a.z;
+    a.z = Math.max(insideTargetZ, a.z - 1.6 * dt);
+    a.speed = dt > 0 ? (previousZ - a.z) / dt : 0;
+    a.phase += a.speed * Math.PI * 2 * dt;
+    a.jumpHeight = 0;
+
+    if (a.z <= insideTargetZ) {
+      a.speed = 0;
+      a.behavior = 'idle';
+    }
   }
 
   private move(a: Animal, dt: number, group: Animal[], cfg: MotionCfg) {

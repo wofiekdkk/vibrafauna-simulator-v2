@@ -12,6 +12,7 @@ interface UIState {
   showSensors: boolean; showCameras: boolean; showWildlife: boolean; showOverlays: boolean;
   selectedSensor: string | null; selectedCamera: string | null;
   start: () => void; pause: () => void; resume: () => void; reset: () => void;
+  createIntrusion: () => void;
   setSpeed: (s: number) => void; setTimeOfDay: (t: TimeOfDay) => void;
   toggle: (k: ToggleKey) => void;
   selectSensor: (id: string | null) => void; selectCamera: (id: string | null) => void;
@@ -26,6 +27,12 @@ export const useUI = create<UIState>((set, get) => ({
   pause: () => { if (get().status !== 'running') return; set({ status: 'paused' }); sim.pushEvent('system', 'Simulation paused'); publishSnapshot(); },
   resume: () => { if (get().status !== 'paused') return; set({ status: 'running' }); sim.pushEvent('system', 'Simulation resumed'); publishSnapshot(); },
   reset: () => { sim.reset(); set({ status: 'ready', selectedSensor: null }); publishSnapshot(); },
+  createIntrusion: () => {
+    sim.wildlifeEnabled = true;
+    sim.createIntrusion();
+    set({ status: 'running', showWildlife: true });
+    publishSnapshot();
+  },
   setSpeed: (speed) => set({ speed }),
   setTimeOfDay: (timeOfDay) => set({ timeOfDay }),
   toggle: (k) => {
