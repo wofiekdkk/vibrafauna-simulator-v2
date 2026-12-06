@@ -65,6 +65,15 @@ describe('scripted wildlife intrusions', () => {
     expect(sim.events.some((e) => e.message.includes('GATE ENTRY'))).toBe(true);
   });
 
+  it('routes elephants through the open gate when jump is selected', () => {
+    const sim = new Simulation(15);
+    const id = sim.createIntrusion('elephant', 'jump');
+    sim.advance(20);
+    const intruder = sim.wildlife.find((a) => a.id === id)!;
+    expect(intruder.intrusionMode).toBe('gate');
+    expect(sim.events.some((e) => e.message.includes('GATE ENTRY'))).toBe(true);
+  });
+
   it('stops at the perimeter for approach-only events', () => {
     const sim = new Simulation(12);
     const id = sim.createIntrusion('fox', 'approach');
