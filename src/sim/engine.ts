@@ -217,8 +217,15 @@ export class Simulation {
     const wildCfg: MotionCfg = { accel: 1.0, decel: 1.4, turnMax: 1.2, sepRadius: 2.0, boundary: (a) => this.wildBoundary(a) };
 
     for (const a of this.cows) {
-      const threat = this.nearestIntruder(a);
-      if (threat && threat.distance <= this.threatRadius) {
+      const directThreat = this.nearestIntruder(a);
+      // Fear propagates through nearby herd members after the first animals react.
+      const herdAlarm = this.cows.reduce<{ animal: Animal; distance: number } | null>((best, other) => {
+        if (other === a || (other.panicTimer ?? 0) <= 0) return best;
+        const distance = Math.hypot(other.x - a.x, other.z - a.z);
+        return distance <= 11 && (!best || distance < best.distance) ? { animal: other, distance } : best;
+      }, null);
+      const threat = directThreat && directThreat.distance <= this.threatRadius ? directThreat : herdAlarm;
+      if (threat && (threat.animal.kind === 'cow' ? threat.distance <= 11 : threat.distance <= this.threatRadius)) {
         const newlyScared = (a.panicTimer ?? 0) <= 0 || a.intent !== 'herd';
         if (newlyScared) this.pushEvent('wildlife', `HERD PANIC: Cow ${a.id} reacting to ${LABEL[threat.animal.kind]} ${threat.animal.id}`, 'warning');
         a.panicTimer = 7;
@@ -320,7 +327,7 @@ export class Simulation {
     }
 
     if (a.intrusionStage === 'jump') {
-      const duration = a.kind === 'elephant' ? 1.5 : 1.15;
+      const duration = a.kind === 'elephant' ? 3.0 : 1.15;
       a.intrusionElapsed = (a.intrusionElapsed ?? 0) + dt;
       const progress = clamp(a.intrusionElapsed / duration, 0, 1);
       const axis = a.intrusionDirection === 'east' || a.intrusionDirection === 'west' ? 'x' : 'z';
@@ -328,7 +335,7 @@ export class Simulation {
       const start = axis === 'z' ? (sign < 0 ? 58.5 : -58.5) : (sign < 0 ? 58.5 : -58.5);
       const end = start + sign * 8;
       if (axis === 'z') a.z = start + (end - start) * progress; else a.x = start + (end - start) * progress;
-      a.jumpHeight = Math.sin(progress * Math.PI) * (a.kind === 'deer' ? 2.2 : a.kind === 'lion' ? 1.8 : a.kind === 'wild_boar' ? 0.9 : 1.4);
+      a.jumpHeight = a.kind === 'elephant' ? 0 : Math.sin(progress * Math.PI) * (a.kind === 'deer' ? 2.2 : a.kind === 'lion' ? 1.8 : a.kind === 'wild_boar' ? 0.9 : 1.4);
       a.speed = 8 / duration; a.phase += a.speed * Math.PI * 2 * dt;
       if (progress >= 1) {
         if (axis === 'z') a.z = end; else a.x = end;
