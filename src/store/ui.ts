@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { sim } from '@/sim/instance';
+import { sim, type IntrusionKind, type EntryMode } from '@/sim/instance';
 import { CAMERA_BY_ID } from '@/sim/layout';
 import { publishSnapshot } from './snapshot';
 
@@ -11,6 +11,8 @@ interface UIState {
   status: Status; speed: number; timeOfDay: TimeOfDay;
   showSensors: boolean; showCameras: boolean; showWildlife: boolean; showOverlays: boolean;
   selectedSensor: string | null; selectedCamera: string | null;
+  intrusionKind: IntrusionKind; entryMode: EntryMode;
+  setIntrusionKind: (kind: IntrusionKind) => void; setEntryMode: (mode: EntryMode) => void;
   start: () => void; pause: () => void; resume: () => void; reset: () => void;
   createIntrusion: () => void;
   setSpeed: (s: number) => void; setTimeOfDay: (t: TimeOfDay) => void;
@@ -23,13 +25,16 @@ export const useUI = create<UIState>((set, get) => ({
   status: 'ready', speed: 1, timeOfDay: 'day',
   showSensors: true, showCameras: true, showWildlife: true, showOverlays: true,
   selectedSensor: null, selectedCamera: null,
+  intrusionKind: 'deer', entryMode: 'jump',
+  setIntrusionKind: (intrusionKind) => set({ intrusionKind }),
+  setEntryMode: (entryMode) => set({ entryMode }),
   start: () => { set({ status: 'running' }); sim.pushEvent('system', 'Simulation started'); publishSnapshot(); },
   pause: () => { if (get().status !== 'running') return; set({ status: 'paused' }); sim.pushEvent('system', 'Simulation paused'); publishSnapshot(); },
   resume: () => { if (get().status !== 'paused') return; set({ status: 'running' }); sim.pushEvent('system', 'Simulation resumed'); publishSnapshot(); },
   reset: () => { sim.reset(); set({ status: 'ready', selectedSensor: null }); publishSnapshot(); },
   createIntrusion: () => {
     sim.wildlifeEnabled = true;
-    sim.createIntrusion();
+    sim.createIntrusion(get().intrusionKind, get().entryMode);
     set({ status: 'running', showWildlife: true });
     publishSnapshot();
   },
