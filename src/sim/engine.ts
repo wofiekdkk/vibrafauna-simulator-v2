@@ -233,9 +233,11 @@ export class Simulation {
         // recomputing the destination every simulation frame (which caused aimless shuffling).
         if (newlyScared || Math.hypot(a.goalX - a.x, a.goalZ - a.z) < 3.5) {
           const away = Math.atan2(a.x - threat.animal.x, a.z - threat.animal.z);
-          const spread = ((a.index % 9) - 4) * 0.16;
+          // Stable per-cow lateral variation makes the herd fan out instead of
+          // following identical escape lanes. Keep it deterministic for reproducible tests.
+          const spread = Math.sin((a.index + 1) * 12.9898) * 0.72;
           const heading = away + spread;
-          const distance = 14 + (a.index % 5) * 2.2;
+          const distance = 17 + ((a.index * 7) % 6) * 1.8;
           a.goalX = clamp(a.x + Math.sin(heading) * distance, -FARM_HALF + 8, FARM_HALF - 8);
           a.goalZ = clamp(a.z + Math.cos(heading) * distance, -FARM_HALF + 8, FARM_HALF - 8);
         }
@@ -255,7 +257,10 @@ export class Simulation {
         a.timer -= dt;
         if (a.timer <= 0) this.chooseCowBehavior(a);
       }
-      this.move(a, dt, this.cows, cowCfg);
+      const panicMotion: MotionCfg = (a.panicTimer ?? 0) > 0
+        ? { ...cowCfg, accel: 2.1, decel: 1.5, turnMax: 1.35, sepRadius: 5.2 }
+        : cowCfg;
+      this.move(a, dt, this.cows, panicMotion);
     }
     for (const a of this.wildlife) {
       if (a.intrusionStage) {
@@ -407,7 +412,7 @@ export class Simulation {
       const diff = wrap(Math.atan2(vx, vz) - a.heading);
       const target = clamp(diff * 1.8, -cfg.turnMax, cfg.turnMax);
       a.angVel += (target - a.angVel) * Math.min(1, dt * 3.5);
-      desired = a.walkSpeed * ((a.kind === 'cow' && (a.panicTimer ?? 0) > 0) ? 2.0 : 1) * Math.max(0.2, Math.cos(Math.min(Math.abs(diff), Math.PI / 2))) * (dist < 4 ? clamp(dist / 4, 0.35, 1) : 1);
+      desired = a.walkSpeed * ((a.kind === 'cow' && (a.panicTimer ?? 0) > 0) ? 2.6 : 1) * Math.max(0.2, Math.cos(Math.min(Math.abs(diff), Math.PI / 2))) * (dist < 4 ? clamp(dist / 4, 0.35, 1) : 1);
       if (dist < 1.6) a.timer = 0;
     } else {
       a.angVel *= Math.max(0, 1 - dt * 4);
