@@ -31,6 +31,10 @@ export function MobileFeedPublisher() {
         behavior: animal.behavior,
         intent: animal.intent,
         nearPerimeter: animal.nearPerimeter,
+        intrusionStage: animal.intrusionStage ?? null,
+        intrusionMode: animal.intrusionMode ?? null,
+        jumpHeight: animal.jumpHeight ?? 0,
+        panicTimer: animal.panicTimer ?? 0,
         zoneName: zoneName(animal.x, animal.z),
       }));
 
