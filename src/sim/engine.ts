@@ -219,14 +219,19 @@ export class Simulation {
     for (const a of this.cows) {
       const threat = this.nearestIntruder(a);
       if (threat && threat.distance <= this.threatRadius) {
-        if ((a.panicTimer ?? 0) <= 0) this.pushEvent('wildlife', `HERD PANIC: Cow ${a.id} reacting to ${LABEL[threat.animal.kind]} ${threat.animal.id}`, 'warning');
+        const newlyScared = (a.panicTimer ?? 0) <= 0 || a.intent !== 'herd';
+        if (newlyScared) this.pushEvent('wildlife', `HERD PANIC: Cow ${a.id} reacting to ${LABEL[threat.animal.kind]} ${threat.animal.id}`, 'warning');
         a.panicTimer = 7;
-        const away = Math.atan2(a.x - threat.animal.x, a.z - threat.animal.z);
-        const spread = ((a.index % 7) - 3) * 0.13;
-        const heading = away + spread;
-        const distance = 13 + (a.index % 4) * 2;
-        a.goalX = clamp(a.x + Math.sin(heading) * distance, -FARM_HALF + 9, FARM_HALF - 9);
-        a.goalZ = clamp(a.z + Math.cos(heading) * distance, -FARM_HALF + 9, FARM_HALF - 9);
+        // Choose an escape vector once, then let the animal travel toward it instead of
+        // recomputing the destination every simulation frame (which caused aimless shuffling).
+        if (newlyScared || Math.hypot(a.goalX - a.x, a.goalZ - a.z) < 3.5) {
+          const away = Math.atan2(a.x - threat.animal.x, a.z - threat.animal.z);
+          const spread = ((a.index % 9) - 4) * 0.16;
+          const heading = away + spread;
+          const distance = 14 + (a.index % 5) * 2.2;
+          a.goalX = clamp(a.x + Math.sin(heading) * distance, -FARM_HALF + 8, FARM_HALF - 8);
+          a.goalZ = clamp(a.z + Math.cos(heading) * distance, -FARM_HALF + 8, FARM_HALF - 8);
+        }
         a.behavior = 'walk';
         a.intent = 'herd';
         a.headDown = 0;
@@ -370,7 +375,7 @@ export class Simulation {
   private nearestIntruder(cow: Animal): { animal: Animal; distance: number } | null {
     let nearest: { animal: Animal; distance: number } | null = null;
     for (const animal of this.wildlife) {
-      if (!animal.intrusionStage || animal.intrusionStage === 'perimeter' || false) continue;
+      if (!animal.intrusionStage || animal.intrusionStage === 'perimeter' ) continue;
       const distance = Math.hypot(animal.x - cow.x, animal.z - cow.z);
       if (!nearest || distance < nearest.distance) nearest = { animal, distance };
     }
