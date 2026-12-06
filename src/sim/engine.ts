@@ -299,6 +299,7 @@ export class Simulation {
         if (mode === 'approach') {
           a.intrusionStage = 'perimeter';
           this.pushEvent('intrusion', `PERIMETER ALERT: ${LABEL[a.kind]} ${a.id} reached the south fence but did not enter`, 'warning');
+          this.pushEvent('camera', `Camera CAM06 flagged ${LABEL[a.kind]} ${a.id} near the south gate; perimeter approach only`, 'notice');
         } else if (mode === 'gate') {
           a.intrusionStage = 'inside';
           a.intrusionElapsed = 0;
