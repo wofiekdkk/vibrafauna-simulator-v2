@@ -136,8 +136,10 @@ export class Simulation {
    * The south gate is centred at x=0; jump and perimeter approaches use x=12.
    */
   createIntrusion(kind: IntrusionKind = 'deer', mode: EntryMode = 'jump'): string {
+    // Elephants do not jump fences in this scenario; route them through the open gate instead.
+    const selectedMode: EntryMode = kind === 'elephant' && mode === 'jump' ? 'gate' : mode;
     const id = `IN-${String(this.nextIntrusionId++).padStart(3, '0')}`;
-    const startX = mode === 'gate' ? 0 : 12;
+    const startX = selectedMode === 'gate' ? 0 : 12;
     const a = this.newAnimal(kind, this.wildlife.length, id, startX, 70, startX, 70);
     a.behavior = 'walk';
     a.intent = 'approach';
@@ -145,13 +147,13 @@ export class Simulation {
     a.walkSpeed = kind === 'elephant' ? 1.8 : kind === 'lion' ? 3.2 : kind === 'wild_boar' ? 2.8 : 2.8;
     a.timer = 9999;
     a.intrusionStage = 'approach';
-    a.intrusionMode = mode;
+    a.intrusionMode = selectedMode;
     a.intrusionElapsed = 0;
     a.jumpHeight = 0;
     a.headDown = 0;
     a.lie = 0;
     this.wildlife.push(a);
-    this.pushEvent('intrusion', `Intrusion simulation started: ${LABEL[kind]} ${id} using ${mode === 'approach' ? 'perimeter approach' : mode === 'gate' ? 'south gate' : 'fence jump'}`, 'warning');
+    this.pushEvent('intrusion', `Intrusion simulation started: ${LABEL[kind]} ${id} using ${selectedMode === 'approach' ? 'perimeter approach' : selectedMode === 'gate' ? 'south gate' : 'fence jump'}`, 'warning');
     return id;
   }
 
