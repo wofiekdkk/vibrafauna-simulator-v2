@@ -2,6 +2,7 @@
 import { useUI, type TimeOfDay, type ToggleKey } from '@/store/ui';
 import { useSnapshot } from '@/store/snapshot';
 import { fmtT } from './fmt';
+import type { IntrusionKind, EntryMode } from '@/sim/engine';
 
 const btn = 'px-3 py-1.5 rounded text-xs font-medium border transition-colors';
 const on = 'bg-emerald-600/30 border-emerald-500 text-emerald-200';
@@ -19,6 +20,24 @@ export function Controls() {
         {ui.status === 'running' && <button className={`${btn} ${off}`} onClick={ui.pause}>⏸ Pause</button>}
         {ui.status === 'paused' && <button className={`${btn} ${on}`} onClick={ui.resume}>▶ Resume</button>}
         <button className={`${btn} ${off}`} onClick={ui.reset}>⟲ Reset</button>
+        <label className="flex items-center gap-1 text-xs text-slate-400">
+          Animal
+          <select className={`${btn} ${off}`} value={ui.intrusionKind} onChange={(e) => ui.setIntrusionKind(e.target.value as IntrusionKind)}>
+            <option value="deer">Deer</option>
+            <option value="fox">Fox</option>
+            <option value="wild_boar">Wild boar</option>
+            <option value="elephant">Elephant</option>
+            <option value="lion">Lion</option>
+          </select>
+        </label>
+        <label className="flex items-center gap-1 text-xs text-slate-400">
+          Entry
+          <select className={`${btn} ${off}`} value={ui.entryMode} onChange={(e) => ui.setEntryMode(e.target.value as EntryMode)}>
+            <option value="jump">Jump fence</option>
+            <option value="gate">Open gate</option>
+            <option value="approach">Approach only</option>
+          </select>
+        </label>
         <button
           className={`${btn} border-amber-500 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30`}
           onClick={ui.createIntrusion}
