@@ -309,7 +309,7 @@ export class Simulation {
           a.intrusionStage = 'jump';
           a.intrusionElapsed = 0;
           this.pushEvent('intrusion', `${LABEL[a.kind]} ${a.id} reached the south fence and began jumping`, 'warning');
-          this.pushEvent('camera', `Camera network flagged an intrusion at the south fence: ${a.id}`, 'notice');
+          this.pushEvent('camera', `Camera CAM06 flagged an intrusion at the south fence: ${a.id}`, 'notice');
         }
       }
       return;
