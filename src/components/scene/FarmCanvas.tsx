@@ -10,7 +10,6 @@ import { Terrain, Pond } from './Terrain';
 import { Environment } from './Environment';
 import { Lighting } from './Lighting';
 import { FrameLoop } from './FrameLoop';
-import { MobileFeedPublisher } from './MobileFeedPublisher';
 import { MobileCameraFramePublisher } from './MobileCameraFramePublisher';
 import { SensorMarkers, CameraMarkers } from './Markers';
 import { Overlays } from './Overlays';
@@ -30,7 +29,6 @@ export default function FarmCanvas() {
       onCreated={({ gl }) => { gl.shadowMap.type = THREE.PCFSoftShadowMap; }}
     >
       <FrameLoop />
-      <MobileFeedPublisher />
       <MobileCameraFramePublisher />
       <Lighting />
       <Terrain />
