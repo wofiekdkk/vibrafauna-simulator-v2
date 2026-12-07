@@ -216,6 +216,9 @@ export class Simulation {
     this.wildlife = WILD_HOMES.map((h, i) => {
       const a = this.newAnimal(WILD_KINDS[i], i, `W${String(i + 1).padStart(2, '0')}`, h.x + range(this.rng, -4, 4), h.z + range(this.rng, -4, 4), h.x, h.z);
       this.clampWild(a);
+      // Evaluate fence proximity immediately: wildlife can spawn inside the alert radius.
+      // Without this first check, no edge-crossing occurs and the mobile app never receives an event.
+      this.checkPerimeter(a);
       a.timer = range(this.rng, 3, 25);
       return a;
     });
@@ -622,7 +625,8 @@ export class Simulation {
         sensorsTotal: this.sensors.length,
         sensorsOnline: this.sensors.filter((s) => s.connected).length,
         sensorsActive: this.sensors.filter((s) => s.status === 'active' || s.status === 'warning').length,
-        camerasOnline: 8, camerasTotal: 8,
+        // Virtual camera viewpoints are not physical/streaming devices.
+        camerasOnline: 0, camerasTotal: 8,
         wildlifeTotal: wild.length,
         wildlifeMoving: wild.filter((w) => w.speed > 0.15).length,
         wildlifeNearPerimeter: wild.filter((w) => w.nearPerimeter).length,
