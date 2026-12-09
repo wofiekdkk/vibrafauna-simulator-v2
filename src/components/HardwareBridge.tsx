@@ -23,7 +23,8 @@ function triggerFarmReaction(sensorId: keyof typeof SENSOR_POSITIONS, strength: 
   lastTrigger.set(sensorId, now);
   const pos = SENSOR_POSITIONS[sensorId];
   window.dispatchEvent(new CustomEvent('eri-hardware-activity', { detail: { sensorId, x: pos.x, z: pos.z, strength, source } }));
-  const nearby = [...sim.cows, ...sim.wildlife].filter((animal) => Math.hypot(animal.x - pos.x, animal.z - pos.z) <= 25);
+  const radius = useHardware.getState().reactionRadius;
+  const nearby = [...sim.cows, ...sim.wildlife].filter((animal) => Math.hypot(animal.x - pos.x, animal.z - pos.z) <= radius);
   nearby.forEach((animal) => {
     const dx = animal.x - pos.x, dz = animal.z - pos.z;
     const length = Math.hypot(dx, dz) || 1;
@@ -62,7 +63,7 @@ export function HardwareBridge() {
             const previous = previousAccel.get(id);
             if (previous) {
               const delta = Math.hypot(current[0] - previous[0], current[1] - previous[1], current[2] - previous[2]);
-              if (delta >= 0.16) triggerFarmReaction(id, delta, 'acceleration change');
+              if (delta >= useHardware.getState().accelThreshold) triggerFarmReaction(id, delta, 'acceleration change');
             }
             previousAccel.set(id, current);
           });
