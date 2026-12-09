@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Simulation, falloff } from '@/sim/engine';
+import { Simulation } from '@/sim/engine';
 import { heightAt, groundPose } from '@/sim/terrain';
 import { FARM_HALF } from '@/sim/layout';
 import { SPECS } from '@/components/models/specs';
@@ -23,33 +23,12 @@ describe('terrain grounding', () => {
   });
 });
 
-describe('sensor response', () => {
-  it('falls off with distance', () => { expect(falloff(2)).toBeGreaterThan(falloff(10)); expect(falloff(10)).toBeGreaterThan(falloff(30)); });
-  it('reacts to movement near a sensor, then decays to baseline', () => {
+describe('hardware-only sensor architecture', () => {
+  it('does not create virtual farm sensors or simulated vibration events', () => {
     const sim = new Simulation(1);
-    const s = sim.sensors[0];
-    const cow = sim.cows[0];
-    sim.cows.forEach((c, i) => { if (i > 0) { c.x = 50; c.z = 50; c.behavior = 'idle'; c.timer = 1e9; } });
-    cow.x = s.def.x + 3; cow.z = s.def.z; cow.behavior = 'walk'; cow.goalX = s.def.x + 3; cow.goalZ = s.def.z + 25; cow.timer = 1e9; cow.speed = 1;
-    sim.wildlifeEnabled = false;
-    sim.advance(3);
-    const during = s.rms;
-    expect(during).toBeGreaterThan(0.15);
-    const far = sim.sensors[9]; // offline sensor
-    expect(far.rms).toBe(0);
-    cow.behavior = 'idle'; cow.timer = 1e9;
-    sim.advance(20);
-    expect(s.rms).toBeLessThan(0.06);
-    expect(s.status).toBe('online');
-  });
-  it('nearer sensor responds more strongly than a distant one', () => {
-    const sim = new Simulation(2);
-    sim.wildlifeEnabled = false;
-    sim.cows.forEach((c) => { c.x = 50; c.z = 50; c.behavior = 'idle'; c.timer = 1e9; });
-    const c = sim.cows[0]; const a = sim.sensors[0], b = sim.sensors[4];
-    c.x = a.def.x + 2; c.z = a.def.z; c.behavior = 'walk'; c.goalX = c.x; c.goalZ = c.z - 30; c.timer = 1e9; c.speed = 1;
-    sim.advance(1.5);
-    expect(a.rms).toBeGreaterThan(b.rms);
+    const snapshot = sim.snapshot();
+    expect('sensors' in snapshot).toBe(false);
+    expect('activeVibrationEvents' in snapshot.metrics).toBe(false);
   });
 });
 
@@ -62,7 +41,6 @@ describe('reset and bounds', () => {
     expect(sim.cows.map((c) => [c.x, c.z])).toEqual(before);
     expect(sim.time).toBe(0);
     expect(sim.events.length).toBe(1);
-    expect(sim.sensors.every((s) => s.rms < 0.05)).toBe(true);
   });
   it('cows stay inside the fence over a long run', () => {
     const sim = new Simulation(3);
