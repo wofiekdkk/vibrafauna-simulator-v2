@@ -21,7 +21,10 @@ export function AnimalDeterrencePanel() {
   const [lights, setLights] = useState(false);
   const [nightAuto, setNightAuto] = useState(true);
   const [lastAction, setLastAction] = useState('No intrusion scenario triggered yet');
-  const [intrusions, setIntrusions] = useState(0);\n  const audioRef = useRef<AudioContext | null>(null);\n  const oscillatorRef = useRef<OscillatorNode | null>(null);\n  const gainRef = useRef<GainNode | null>(null);
+  const [intrusions, setIntrusions] = useState(0);
+  const audioRef = useRef<AudioContext | null>(null);
+  const oscillatorRef = useRef<OscillatorNode | null>(null);
+  const gainRef = useRef<GainNode | null>(null);
   const timeOfDay = useUI((s) => s.timeOfDay);
   const isNight = timeOfDay === 'night';
 
@@ -55,13 +58,17 @@ export function AnimalDeterrencePanel() {
     const message = 'SIMULATED ' + selected.toUpperCase() + ' INTRUSION scenario triggered. Sensor/camera confirmation is not implied.';
     sim.pushEvent('wildlife', message, 'warning');
     if (useUI.getState().status !== 'running') useUI.getState().start();
-    setIntrusions((v) => v + 1);\n    setBuzzer(true);\n    setLights(true);\n    startAudibleBuzzer();
+    setIntrusions((v) => v + 1);
+    setBuzzer(true);
+    setLights(true);
+    startAudibleBuzzer();
     setLastAction(selected + ' scenario triggered at ' + now + '. Nearby 3D wildlife models were instructed to move outward.');
     publishSnapshot();
   };
 
   const activateBuzzer = () => {
     setBuzzer(true);
+    startAudibleBuzzer();
     setLastAction('Virtual buzzer active for up to 8 seconds. No physical buzzer output is connected.');
     sim.pushEvent('system', 'VIRTUAL BUZZER activated for a short simulated deterrent cycle; no physical output connected', 'notice');
     publishSnapshot();
@@ -80,6 +87,7 @@ export function AnimalDeterrencePanel() {
 
   const stopAll = () => {
     setBuzzer(false);
+    stopAudibleBuzzer();
     setLights(false);
     setLastAction('Emergency stop: all virtual deterrent effects switched off.');
     sim.pushEvent('system', 'EMERGENCY STOP — virtual buzzer and lights switched off', 'warning');
@@ -87,7 +95,9 @@ export function AnimalDeterrencePanel() {
   };
 
   return (
-    <>\n    {lights && <div aria-label="Flashing virtual perimeter lights" className="pointer-events-none fixed inset-2 z-[9999] rounded-xl border-[6px] border-amber-300 animate-pulse shadow-[0_0_18px_8px_rgba(251,191,36,0.85),inset_0_0_18px_6px_rgba(251,191,36,0.55)]" />}\n    <section className="rounded-lg border border-cyan-900/70 bg-[#101822] p-3 space-y-3">
+    <>
+    {lights && <div aria-label="Flashing virtual perimeter lights" className="pointer-events-none fixed inset-2 z-[9999] rounded-xl border-[6px] border-amber-300 animate-pulse shadow-[0_0_18px_8px_rgba(251,191,36,0.85),inset_0_0_18px_6px_rgba(251,191,36,0.55)]" />}
+    <section className="rounded-lg border border-cyan-900/70 bg-[#101822] p-3 space-y-3">
       <div className="flex items-center justify-between">
         <h3 className="text-[11px] uppercase tracking-wider text-slate-300">Animal intrusion & deterrence</h3>
         <span className="rounded bg-cyan-500/10 px-1.5 py-1 text-[9px] text-cyan-300">SIMULATOR</span>
@@ -141,7 +151,8 @@ export function AnimalDeterrencePanel() {
         <div className="mb-1 text-[9px] uppercase tracking-wider text-slate-500">Latest response</div>
         <p className="text-[10px] leading-4 text-slate-300">{lastAction}</p>
       </div>
-      <p className="text-[9px] leading-4 text-slate-500">Hardware note: these controls currently simulate responses in the dashboard only. A real buzzer/light needs a supported backend command and a properly rated transistor/MOSFET/relay driver. MPU6050 + SW-420 cannot identify or count wildlife. Camera AI integration is not connected in this branch.</p>
+      <p className="text-[9px] leading-4 text-slate-500">Browser demo: buzzer audio plays through this device's speakers (browser sound must be enabled); flashing perimeter overlay is visible on screen. These are not physical farm outputs. Real hardware still needs a backend command and properly rated driver circuit. MPU6050 + SW-420 cannot identify or count wildlife.</p>
     </section>
+    </>
   );
 }
