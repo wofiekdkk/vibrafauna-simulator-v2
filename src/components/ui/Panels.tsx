@@ -68,8 +68,8 @@ export function SensorPanel() {
           <div className="text-slate-200 font-medium">{cur.id} · {cur.name}</div>
           <Spark data={cur.history} />
           <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-slate-400">
-            <span>RMS</span><span className="text-slate-200 font-mono">{cur.rms.toFixed(3)} mm/s (sim)</span>
-            <span>Peak</span><span className="text-slate-200 font-mono">{cur.peak.toFixed(3)} mm/s (sim)</span>
+            <span>{cur.id === 'S01' || cur.id === 'S02' ? 'Accel deviation' : cur.id === 'S03' ? 'Digital output' : 'RMS'}</span><span className="text-slate-200 font-mono">{cur.id === 'S03' ? (cur.connected ? (cur.rms > 0 ? 'HIGH (1)' : 'LOW (0)') : '--') : cur.rms.toFixed(3) + (cur.id === 'S01' || cur.id === 'S02' ? ' g' : ' mm/s (sim)')}</span>
+            <span>{cur.id === 'S01' || cur.id === 'S02' ? 'Peak deviation' : cur.id === 'S03' ? 'Input type' : 'Peak'}</span><span className="text-slate-200 font-mono">{cur.id === 'S03' ? 'Digital' : cur.peak.toFixed(3) + (cur.id === 'S01' || cur.id === 'S02' ? ' g' : ' mm/s (sim)')}</span>
             <span>Link</span><span className="text-slate-200">{cur.connected ? 'connected' : 'disconnected (simulated fault)'}</span>
             <span>Zone</span><span className="text-slate-200">{cur.zoneName}</span>
             <span>Position</span><span className="text-slate-200 font-mono">{cur.x}, {cur.z}</span>
