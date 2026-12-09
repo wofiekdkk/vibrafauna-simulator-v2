@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { sim } from '@/sim/instance';
 import { publishSnapshot } from '@/store/snapshot';
 import { useUI } from '@/store/ui';
@@ -21,7 +21,7 @@ export function AnimalDeterrencePanel() {
   const [lights, setLights] = useState(false);
   const [nightAuto, setNightAuto] = useState(true);
   const [lastAction, setLastAction] = useState('No intrusion scenario triggered yet');
-  const [intrusions, setIntrusions] = useState(0);
+  const [intrusions, setIntrusions] = useState(0);\n  const audioRef = useRef<AudioContext | null>(null);\n  const oscillatorRef = useRef<OscillatorNode | null>(null);\n  const gainRef = useRef<GainNode | null>(null);
   const timeOfDay = useUI((s) => s.timeOfDay);
   const isNight = timeOfDay === 'night';
 
@@ -55,7 +55,7 @@ export function AnimalDeterrencePanel() {
     const message = 'SIMULATED ' + selected.toUpperCase() + ' INTRUSION scenario triggered. Sensor/camera confirmation is not implied.';
     sim.pushEvent('wildlife', message, 'warning');
     if (useUI.getState().status !== 'running') useUI.getState().start();
-    setIntrusions((v) => v + 1);
+    setIntrusions((v) => v + 1);\n    setBuzzer(true);\n    setLights(true);\n    startAudibleBuzzer();
     setLastAction(selected + ' scenario triggered at ' + now + '. Nearby 3D wildlife models were instructed to move outward.');
     publishSnapshot();
   };
@@ -87,7 +87,7 @@ export function AnimalDeterrencePanel() {
   };
 
   return (
-    <section className="rounded-lg border border-cyan-900/70 bg-[#101822] p-3 space-y-3">
+    <>\n    {lights && <div aria-label="Flashing virtual perimeter lights" className="pointer-events-none fixed inset-2 z-[9999] rounded-xl border-[6px] border-amber-300 animate-pulse shadow-[0_0_18px_8px_rgba(251,191,36,0.85),inset_0_0_18px_6px_rgba(251,191,36,0.55)]" />}\n    <section className="rounded-lg border border-cyan-900/70 bg-[#101822] p-3 space-y-3">
       <div className="flex items-center justify-between">
         <h3 className="text-[11px] uppercase tracking-wider text-slate-300">Animal intrusion & deterrence</h3>
         <span className="rounded bg-cyan-500/10 px-1.5 py-1 text-[9px] text-cyan-300">SIMULATOR</span>
@@ -119,11 +119,11 @@ export function AnimalDeterrencePanel() {
       </div>
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <div><div className="text-xs font-semibold text-slate-200">🔊 Buzzer</div><div className="text-[9px] text-slate-500">Virtual · 8-second auto-off</div></div>
+          <div><div className="text-xs font-semibold text-slate-200">🔊 Buzzer</div><div className="text-[9px] text-slate-500">Audible browser buzzer · 8-second auto-off</div></div>
           <button onClick={activateBuzzer} className={action + ' ' + (buzzer ? onStyle : offStyle)}>{buzzer ? 'ACTIVE' : 'Activate'}</button>
         </div>
         <div className="flex items-center justify-between">
-          <div><div className="text-xs font-semibold text-slate-200">💡 Perimeter lights</div><div className="text-[9px] text-slate-500">Virtual flashing-light state</div></div>
+          <div><div className="text-xs font-semibold text-slate-200">💡 Perimeter lights</div><div className="text-[9px] text-slate-500">Visible flashing perimeter overlay · 8-second auto-off</div></div>
           <button onClick={activateLights} className={action + ' ' + (lights ? onStyle : offStyle)}>{lights ? 'ACTIVE' : 'Activate'}</button>
         </div>
         <label className="flex items-center justify-between rounded bg-slate-900/70 p-2 text-[10px] text-slate-300">
