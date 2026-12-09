@@ -96,22 +96,26 @@ export function AnimalDeterrencePanel() {
       .slice(0, 2);
     nearby.forEach((animal) => {
       animal.behavior = 'walk';
+      animal.intrusionStage = entryMode === 'deep-entry' ? 'deep' : 'enter';
       if (entryMode === 'deep-entry') {
-        animal.intent = 'wander';
-        animal.goalX = Math.max(-72, Math.min(72, animal.x * 0.25));
-        animal.goalZ = Math.max(-72, Math.min(72, animal.z * 0.25));
+        animal.intent = 'approach';
+        animal.goalX = Math.max(-38, Math.min(38, animal.x * 0.25));
+        animal.goalZ = Math.max(-38, Math.min(38, animal.z * 0.25));
       } else {
-        const dx = animal.x, dz = animal.z;
-        const length = Math.hypot(dx, dz) || 1;
-        animal.intent = 'leave';
-        animal.goalX = Math.max(-88, Math.min(88, animal.x + dx / length * 24));
-        animal.goalZ = Math.max(-88, Math.min(88, animal.z + dz / length * 24));
+        animal.intent = 'approach';
+        if (Math.abs(animal.x) > Math.abs(animal.z)) {
+          animal.goalX = Math.sign(animal.x || 1) * 52;
+          animal.goalZ = Math.max(-52, Math.min(52, animal.z));
+        } else {
+          animal.goalX = Math.max(-52, Math.min(52, animal.x));
+          animal.goalZ = Math.sign(animal.z || 1) * 52;
+        }
       }
-      animal.timer = 12;
+      animal.timer = 24;
       animal.speed = Math.max(animal.speed, animal.walkSpeed * 0.9);
     });
-    const movementLabel = entryMode === 'deep-entry' ? 'entered deeper into the farm' : 'crossed the fence and is leaving the farm';
-    const message = 'INTRUSION ALERT — SIMULATED ' + selected.toUpperCase() + ' — ' + selected.toLowerCase() + ' ' + (entryMode === 'deep-entry' ? 'entered deeper into the farm' : 'crossed the fence and is moving away') + '. Scenario: ' + (entryMode === 'deep-entry' ? 'deep entry' : 'enter and leave') + '. This is a simulation, not a confirmed sensor identification.';
+    const movementLabel = entryMode === 'deep-entry' ? 'jumped the fence and moved deeper into the farm' : 'jumped the fence, entered the farm, and is leaving';
+    const message = 'INTRUSION ALERT — SIMULATED ' + selected.toUpperCase() + ' — ' + selected.toLowerCase() + ' ' + movementLabel + '. Scenario: ' + (entryMode === 'deep-entry' ? 'deep entry' : 'enter and leave').toUpperCase() + '. This is a simulation, not a confirmed sensor identification.';
     sim.pushEvent('wildlife', message, 'warning');
     if (useUI.getState().status !== 'running') useUI.getState().start();
     setIntrusions((v) => v + 1);
