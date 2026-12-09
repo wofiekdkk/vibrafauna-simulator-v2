@@ -4,7 +4,7 @@ import { sim } from '@/sim/instance';
 import { publishSnapshot } from '@/store/snapshot';
 import { useHardware, type ImuReading } from '@/store/hardware';
 
-const API = process.env.NEXT_PUBLIC_ERI_API_URL || 'http://127.0.0.1:8000';
+const API = '/eri-api';
 const magnitude = (r: ImuReading) => Math.sqrt(r.ax*r.ax + r.ay*r.ay + r.az*r.az);
 const validImu = (v: any): v is ImuReading => !!v && typeof v === 'object'
   && ['ax','ay','az','gx','gy','gz','temperature'].every((k) => Number.isFinite(Number(v[k])));
