@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { sim } from '@/sim/instance';
 import { publishSnapshot } from './snapshot';
+import { useUI } from './ui';
 
 type FenceSensor = 'MPU6050-1' | 'MPU6050-2';
 type FenceZone = FenceSensor | 'SIMULATED';
@@ -71,6 +72,7 @@ export const useFarmSafety = create<FarmSafetyState>((set) => ({
   simulateIntrusionAt: (sensor) => {
     const message = `SIMULATED INTRUSION — person jumped the fence near ${sensor} (${sensor === 'MPU6050-1' ? 'north-west' : 'south-east'} corner).`;
     set((s) => ({ intrusionAlerts: s.intrusionAlerts + 1, lastAlert: message, lastSensor: sensor, lastIntrusionSensor: sensor, farmActivity: Math.max(s.farmActivity, 92), sensorActivity: { ...s.sensorActivity, [sensor]: 100 } }));
+    if (useUI.getState().status !== 'running') useUI.getState().start();
     if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('eri-intrusion-demo', { detail: { sensorId: sensor } }));
     sim.pushEvent('wildlife', 'INTRUSION ALERT — ' + message, 'warning');
     publishSnapshot();
@@ -79,10 +81,12 @@ export const useFarmSafety = create<FarmSafetyState>((set) => ({
     const count = sim.cows.length;
     if (!count) return;
     sim.evacuateCattle();
+    if (useUI.getState().status !== 'running') useUI.getState().start();
     set((s) => ({ exits: s.exits + count, lastAlert: `Herd evacuation started: ${count} cattle heading to the south gate.` }));
     publishSnapshot();
   },
   resetCounts: () => {
+    sim.restoreCattle();
     set({ herdCount: 18, entries: 0, exits: 0, intrusionAlerts: 0, lastAlert: null, virtualBuzzerOn: false, sensorActivity: initialSensorActivity, lastSensor: null, lastIntrusionSensor: null, farmActivity: 0 });
     sim.pushEvent('system', 'Whole-farm monitoring counters and activity indicators reset', 'info');
     publishSnapshot();
