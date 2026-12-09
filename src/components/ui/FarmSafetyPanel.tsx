@@ -55,7 +55,7 @@ export function FarmSafetyPanel() {
         </div>)}
       </div>
       <div className="space-y-1">
-        <div className="text-[10px] text-slate-400">Diagonal fence sensor inputs</div>
+        <div className="text-[10px] text-slate-400">Opposite-corner fence sensor inputs</div>
         <div className="grid grid-cols-2 gap-2">
           <div className="rounded bg-slate-900/70 p-2"><div className="text-[10px] text-slate-300">MPU6050-1</div><div className="text-xs font-semibold text-sky-300">{hardware.sensor1?.online ? 'ONLINE' : 'OFFLINE'}</div><div className="text-[9px] text-slate-500">north-west corner · activity {safety.sensorActivity['MPU6050-1']}%</div></div>
           <div className="rounded bg-slate-900/70 p-2"><div className="text-[10px] text-slate-300">MPU6050-2</div><div className="text-xs font-semibold text-sky-300">{hardware.sensor2?.online ? 'ONLINE' : 'OFFLINE'}</div><div className="text-[9px] text-slate-500">south-east corner · activity {safety.sensorActivity['MPU6050-2']}%</div></div>
@@ -63,11 +63,12 @@ export function FarmSafetyPanel() {
         <p className="text-[9px] leading-4 text-slate-500">MPU6050-1 and MPU6050-2 are placed at opposite NW and SE fence corners. Both feed one combined farm activity index; other zone values are estimates, not independent measurements. Accelerometers cannot identify an animal or prove entry/exit direction.</p>
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <div className="rounded bg-slate-900/70 p-2"><div className="text-[10px] text-slate-500">3D simulated herd count</div><div className="text-xl font-bold text-emerald-300">{herdCount}</div></div>
+        <div className="rounded bg-slate-900/70 p-2"><div className="text-[10px] text-slate-500">3D simulated cattle count</div><div className="text-xl font-bold text-emerald-300">{herdCount}</div></div>
         <div className="rounded bg-slate-900/70 p-2"><div className="text-[10px] text-slate-500">Fence alerts</div><div className="text-xl font-bold text-amber-300">{safety.intrusionAlerts}</div></div>
         <div className="rounded bg-slate-900/70 p-2"><div className="text-[10px] text-slate-500">Entries recorded</div><div className="text-base font-semibold text-slate-100">{safety.entries}</div></div>
         <div className="rounded bg-slate-900/70 p-2"><div className="text-[10px] text-slate-500">Exits recorded</div><div className="text-base font-semibold text-slate-100">{safety.exits}</div></div>
       </div>
+      <p className="text-[9px] leading-4 text-slate-500">This count tracks the virtual cattle models in the digital twin. Actual livestock counting requires camera-based object detection; MPU6050 vibration readings cannot count animals.</p>
       <div className="grid grid-cols-2 gap-1.5">
         <button className={button + ' border-amber-700 bg-amber-900/40 text-amber-200'} onClick={() => safety.simulateIntrusionAt('MPU6050-1')}>⚠ Intrusion · NW sensor</button>
         <button className={button + ' border-amber-700 bg-amber-900/40 text-amber-200'} onClick={() => safety.simulateIntrusionAt('MPU6050-2')}>⚠ Intrusion · SE sensor</button>
