@@ -13,12 +13,15 @@ interface FarmSafetyState {
   lastAlert: string | null;
   sensorActivity: Record<FenceSensor, number>;
   lastSensor: FenceSensor | null;
+  lastIntrusionSensor: FenceSensor | null;
   farmActivity: number;
   setVirtualBuzzer: (enabled: boolean) => void;
   recordEntry: () => void;
   recordExit: () => void;
   recordFenceActivity: (zone: FenceZone, detail?: string, strength?: number) => void;
   simulateIntrusion: () => void;
+  simulateIntrusionAt: (sensor: FenceSensor) => void;
+  evacuateCattle: () => void;
   resetCounts: () => void;
 }
 const initialSensorActivity: Record<FenceSensor, number> = { 'MPU6050-1': 0, 'MPU6050-2': 0 };
@@ -31,6 +34,7 @@ export const useFarmSafety = create<FarmSafetyState>((set) => ({
   lastAlert: null,
   sensorActivity: initialSensorActivity,
   lastSensor: null,
+  lastIntrusionSensor: null,
   farmActivity: 0,
   setVirtualBuzzer: (enabled) => {
     set({ virtualBuzzerOn: enabled });
@@ -61,13 +65,25 @@ export const useFarmSafety = create<FarmSafetyState>((set) => ({
     publishSnapshot();
   },
   simulateIntrusion: () => {
-    const message = 'Simulated wildlife intrusion detected at the diagonal fence monitoring line.';
-    set((s) => ({ intrusionAlerts: s.intrusionAlerts + 1, lastAlert: message, farmActivity: Math.max(s.farmActivity, 85) }));
+    const sensor = useFarmSafety.getState().lastSensor ?? 'MPU6050-1';
+    useFarmSafety.getState().simulateIntrusionAt(sensor);
+  },
+  simulateIntrusionAt: (sensor) => {
+    const message = `SIMULATED INTRUSION — person jumped the fence near ${sensor} (${sensor === 'MPU6050-1' ? 'north-west' : 'south-east'} corner).`;
+    set((s) => ({ intrusionAlerts: s.intrusionAlerts + 1, lastAlert: message, lastSensor: sensor, lastIntrusionSensor: sensor, farmActivity: Math.max(s.farmActivity, 92), sensorActivity: { ...s.sensorActivity, [sensor]: 100 } }));
+    if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('eri-intrusion-demo', { detail: { sensorId: sensor } }));
     sim.pushEvent('wildlife', 'INTRUSION ALERT — ' + message, 'warning');
     publishSnapshot();
   },
+  evacuateCattle: () => {
+    const count = sim.cows.length;
+    if (!count) return;
+    sim.evacuateCattle();
+    set((s) => ({ exits: s.exits + count, lastAlert: `Herd evacuation started: ${count} cattle heading to the south gate.` }));
+    publishSnapshot();
+  },
   resetCounts: () => {
-    set({ herdCount: 18, entries: 0, exits: 0, intrusionAlerts: 0, lastAlert: null, virtualBuzzerOn: false, sensorActivity: initialSensorActivity, lastSensor: null, farmActivity: 0 });
+    set({ herdCount: 18, entries: 0, exits: 0, intrusionAlerts: 0, lastAlert: null, virtualBuzzerOn: false, sensorActivity: initialSensorActivity, lastSensor: null, lastIntrusionSensor: null, farmActivity: 0 });
     sim.pushEvent('system', 'Whole-farm monitoring counters and activity indicators reset', 'info');
     publishSnapshot();
   },
