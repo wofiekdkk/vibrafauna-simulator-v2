@@ -199,6 +199,7 @@ export class Simulation {
   }
 
   private cowBoundary(a: Animal): [number, number] {
+    if (a.exiting) return [0, 0];
     const lim = FARM_HALF - 10; let bx = 0, bz = 0;
     if (a.x > lim) bx = -(a.x - lim) / 8; else if (a.x < -lim) bx = (-lim - a.x) / 8;
     if (a.z > lim) bz = -(a.z - lim) / 8; else if (a.z < -lim) bz = (-lim - a.z) / 8;
@@ -301,6 +302,12 @@ export class Simulation {
       this.pushEvent('wildlife', `Wildlife detected near perimeter: ${LABEL[a.kind]} ${a.id}, ${side} fence, ${(cheb - FARM_HALF).toFixed(1)} m from fence`, 'notice');
     }
     a.nearPerimeter = near;
+  }
+
+  /** Restore the simulated herd after a demonstration reset. */
+  restoreCattle() {
+    this.spawnCows();
+    this.pushEvent('system', `Simulated herd restored: ${this.cows.length} cattle back in the farm`, 'info');
   }
 
   /** Animate the herd through the south gate, then remove each cow after it exits the fence. */
