@@ -1,6 +1,6 @@
 /**
  * VibraFauna simulation engine. Pure TypeScript (no React / Three.js).
- * Owns animals, wildlife, vibration sources, sensor responses and the event log.
+ * Owns livestock, wildlife movement, camera-related events and the event log.
  * Rendering reads this state directly each frame; the dashboard gets throttled snapshots.
  */
 import { mulberry32, range, type Rng } from './rng';
@@ -20,18 +20,6 @@ export interface Animal {
   lastEventT: number; nearPerimeter: boolean; perimeterT: number;
 }
 
-/** A ground vibration produced by a moving animal this step. */
-export interface Source { animalId: string; kind: Kind; x: number; z: number; strength: number }
-
-export type SensorStatus = 'online' | 'active' | 'warning' | 'offline';
-export interface SensorState {
-  def: SensorDef; connected: boolean; status: SensorStatus;
-  rms2: number; rms: number; peak: number; phase: number;
-  lastEventT: number | null; lastSource: string | null; lastDist: number;
-  domSource: string | null; domDist: number; domAmp: number;
-  history: number[]; sampleT: number;
-}
-
 export type EventType = 'movement' | 'sensor' | 'wildlife' | 'camera' | 'system';
 export type Severity = 'info' | 'notice' | 'warning';
 export interface SimEvent { id: number; t: number; type: EventType; severity: Severity; message: string }
@@ -44,21 +32,10 @@ export interface SensorSnapshot {
   status: SensorStatus; connected: boolean; rms: number; peak: number;
   lastEventT: number | null; lastSource: string | null; lastDist: number; history: number[];
 }
-export interface Metrics {
-  livestockTotal: number; livestockMoving: number; activeVibrationEvents: number;
-  sensorsTotal: number; sensorsOnline: number; sensorsActive: number;
-  camerasOnline: number; camerasTotal: number;
-  wildlifeTotal: number; wildlifeMoving: number; wildlifeNearPerimeter: number;
-}
-export interface Snapshot { time: number; metrics: Metrics; sensors: SensorSnapshot[]; events: SimEvent[]; eventVersion: number }
+export interface Metrics { livestockTotal: number; livestockMoving: number; camerasOnline: number; camerasTotal: number; wildlifeTotal: number; wildlifeMoving: number; wildlifeNearPerimeter: number; }
+export interface Snapshot { time: number; metrics: Metrics; events: SimEvent[]; eventVersion: number }
 
-const MASS: Record<Kind, number> = { cow: 1, deer: 0.35, fox: 0.08 };
 const LABEL: Record<Kind, string> = { cow: 'Cow', deer: 'Deer', fox: 'Fox' };
-export const SENSOR_ACTIVE_ON = 0.15;
-export const SENSOR_ACTIVE_OFF = 0.09;
-export const SENSOR_WARNING = 0.9;
-export const VIB_FALLOFF_M = 5; // distance at which amplitude halves: 1/(1+(d/5)^2)
-const HISTORY_LEN = 60;
 const MAX_EVENTS = 120;
 
 const WILD_HOMES = [
@@ -70,7 +47,6 @@ export const COW_COUNT = 18;
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const wrap = (a: number) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
-export const falloff = (d: number) => 1 / (1 + (d / VIB_FALLOFF_M) ** 2);
 
 interface MotionCfg { accel: number; decel: number; turnMax: number; sepRadius: number; boundary: (a: Animal) => [number, number] }
 
@@ -80,13 +56,10 @@ export class Simulation {
   rng: Rng;
   cows: Animal[] = [];
   wildlife: Animal[] = [];
-  sensors: SensorState[] = [];
-  sources: Source[] = [];
   events: SimEvent[] = [];
   eventVersion = 0;
   wildlifeEnabled = true;
   private nextEventId = 1;
-  private sampleClock = 0;
 
   constructor(seed = 1337) {
     this.seed = seed;
@@ -99,13 +72,10 @@ export class Simulation {
     this.seed = seed;
     this.rng = mulberry32(seed);
     this.time = 0;
-    this.sampleClock = 0;
     this.nextEventId = 1;
     this.events = [];
-    this.sources = [];
     this.spawnCows();
     this.spawnWildlife();
-    this.sensors = []; // No virtual sensors: physical ERI hardware is the only sensor source.
     this.eventVersion++;
     this.pushEvent('system', announce ? 'Simulation reset to initial state' : `Farm simulation initialised (seed ${seed}; camera network ready)`, 'info');
   }
@@ -190,7 +160,7 @@ export class Simulation {
       this.checkPerimeter(a);
     }
 
-    // Sensor readings are supplied exclusively by the connected ERI hardware.\n
+
   }
 
   private move(a: Animal, dt: number, group: Animal[], cfg: MotionCfg) {
@@ -336,53 +306,6 @@ export class Simulation {
     a.nearPerimeter = near;
   }
 
-  // ---------------------------------------------------------------- sensors
-  private updateSensors(dt: number) {
-    this.sampleClock += dt;
-    const sampleNow = this.sampleClock >= 0.25;
-    if (sampleNow) this.sampleClock -= 0.25;
-    for (const s of this.sensors) {
-      if (!s.connected) { s.rms = 0; s.rms2 = 0; s.peak = 0; s.status = 'offline'; if (sampleNow) { s.history.push(0); s.history.shift(); } continue; }
-      let amp = 0.02 + 0.012 * (0.5 + 0.5 * Math.sin(this.time * 2.1 + s.phase)) + 0.008 * this.rng();
-      let domAmp = 0; s.domSource = null; s.domDist = 0; s.domAmp = 0;
-      for (const src of this.sources) {
-        const d = Math.hypot(src.x - s.def.x, src.z - s.def.z);
-        if (d > 45) continue;
-        const c = src.strength * falloff(d);
-        amp += c;
-        if (c > domAmp) { domAmp = c; s.domSource = src.animalId; s.domDist = d; }
-      }
-      s.domAmp = domAmp;
-      const a2 = amp * amp;
-      const k = 1 - Math.exp(-dt / (a2 > s.rms2 ? 0.35 : 1.6)); // fast attack, slow decay back to baseline
-      s.rms2 += (a2 - s.rms2) * k;
-      s.rms = Math.sqrt(s.rms2);
-      s.peak = amp > s.peak ? amp : Math.max(amp, s.peak - dt * 0.4);
-
-      const wasActive = s.status === 'active' || s.status === 'warning';
-      const wasWarn = s.status === 'warning';
-      let st: SensorStatus = 'online';
-      if (s.rms > SENSOR_WARNING) st = 'warning';
-      else if (s.rms > (wasActive ? SENSOR_ACTIVE_OFF : SENSOR_ACTIVE_ON)) st = 'active';
-      const isActive = st !== 'online';
-      if (!wasActive && isActive && s.domSource) {
-        s.lastEventT = this.time; s.lastSource = s.domSource; s.lastDist = s.domDist;
-        this.pushEvent('sensor', `Sensor ${s.def.id} vibration event (simulated RMS ${s.rms.toFixed(2)} mm/s), source ${s.domSource} at ${s.domDist.toFixed(1)} m`, 'notice');
-      }
-      if (st === 'warning' && !wasWarn) {
-        this.pushEvent('sensor', `Sensor ${s.def.id} high vibration (simulated RMS ${s.rms.toFixed(2)} mm/s) near ${zoneName(s.def.x, s.def.z)}`, 'warning');
-      }
-      if (wasActive && !isActive) this.pushEvent('sensor', `Sensor ${s.def.id} returned to idle (baseline)`, 'info');
-      s.status = st;
-      if (sampleNow) { s.history.push(s.rms); s.history.shift(); }
-    }
-  }
-
-  /** Readings in the exact shape a future ESP32 source would deliver. */
-  readings(): SensorReading[] {
-    return this.sensors.filter((s) => s.connected).map((s) => ({ sensorId: s.def.id, t: this.time, rms: s.rms, peak: s.peak, simulated: true }));
-  }
-
   // ---------------------------------------------------------------- snapshot for the dashboard
   private lastEventsRef: SimEvent[] = [];
   private lastEventsVersion = -1;
@@ -400,20 +323,11 @@ export class Simulation {
       metrics: {
         livestockTotal: this.cows.length,
         livestockMoving: this.cows.filter((c) => c.speed > 0.15).length,
-        activeVibrationEvents: 0,
-        sensorsTotal: 0,
-        sensorsOnline: 0,
-        sensorsActive: 0,
         camerasOnline: 8, camerasTotal: 8,
         wildlifeTotal: wild.length,
         wildlifeMoving: wild.filter((w) => w.speed > 0.15).length,
         wildlifeNearPerimeter: wild.filter((w) => w.nearPerimeter).length,
       },
-      sensors: this.sensors.map((s) => ({
-        id: s.def.id, name: s.def.name, role: s.def.role, zoneName: ZONE_BY_ID[s.def.zoneId].name,
-        x: s.def.x, z: s.def.z, status: s.status, connected: s.connected, rms: s.rms, peak: s.peak,
-        lastEventT: s.lastEventT, lastSource: s.lastSource, lastDist: s.lastDist, history: s.history.slice(),
-      })),
     };
   }
 }
