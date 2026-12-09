@@ -1,4 +1,5 @@
 'use client';
+import { useEffect, useState } from 'react';
 import { useFarmSafety } from '@/store/farmSafety';
 import { sim } from '@/sim/instance';
 import { useHardware } from '@/store/hardware';
@@ -17,6 +18,16 @@ export function FarmSafetyPanel() {
   const safety = useFarmSafety();
   const hardware = useHardware();
   const herdCount = useSnapshot((s) => s.snap.metrics.livestockTotal);
+  const [selectedCow, setSelectedCow] = useState('C01');
+  useEffect(() => {
+    const onCowExit = (event: Event) => {
+      const detail = (event as CustomEvent<{ cowId: string }>).detail;
+      if (detail?.cowId) useFarmSafety.getState().confirmCowExit(detail.cowId);
+    };
+    window.addEventListener('eri-cattle-exited', onCowExit);
+    return () => window.removeEventListener('eri-cattle-exited', onCowExit);
+  }, []);
+  const availableCows = sim.cows.filter((cow) => !cow.exiting);
   const buzzer = () => {
     const next = !safety.virtualBuzzerOn;
     safety.setVirtualBuzzer(next);
@@ -72,6 +83,16 @@ export function FarmSafetyPanel() {
       <div className="grid grid-cols-2 gap-1.5">
         <button className={button + ' border-amber-700 bg-amber-900/40 text-amber-200'} onClick={() => safety.simulateIntrusionAt('MPU6050-1')}>⚠ Intrusion · NW sensor</button>
         <button className={button + ' border-amber-700 bg-amber-900/40 text-amber-200'} onClick={() => safety.simulateIntrusionAt('MPU6050-2')}>⚠ Intrusion · SE sensor</button>
+        <div className="col-span-2 rounded bg-slate-900/70 p-2 space-y-2">
+          <div className="text-[10px] font-semibold text-slate-300">Single-cow exit demonstration</div>
+          <div className="flex gap-2">
+            <select aria-label="Select cow to send out" value={availableCows.some((cow) => cow.id === selectedCow) ? selectedCow : (availableCows[0]?.id ?? '')} onChange={(e) => setSelectedCow(e.target.value)} disabled={!availableCows.length} className="min-w-0 flex-1 rounded border border-slate-700 bg-slate-800 px-2 py-1.5 text-xs text-slate-100">
+              {availableCows.map((cow) => <option key={cow.id} value={cow.id}>Cow {cow.id}</option>)}
+            </select>
+            <button className={button + ' border-rose-700 bg-rose-900/40 text-rose-200 disabled:opacity-40'} disabled={!availableCows.length} onClick={() => safety.sendSingleCowOut(availableCows.some((cow) => cow.id === selectedCow) ? selectedCow : availableCows[0].id)}>⇢ Send one cow out</button>
+          </div>
+          <p className="text-[9px] leading-4 text-slate-500">The selected virtual cow walks to the south gate. The simulator logs a confirmed exit alert only after it crosses the fence.</p>
+        </div>
         <button className={button + ' border-rose-700 bg-rose-900/40 text-rose-200'} onClick={safety.evacuateCattle}>⇢ Remove all cattle</button>
         <button className={button + ' border-slate-700 bg-slate-800 text-slate-300'} onClick={safety.resetCounts}>Restore herd / reset</button>
       </div>
