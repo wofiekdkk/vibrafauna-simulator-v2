@@ -147,6 +147,12 @@ export class Simulation {
       }
       this.move(a, dt, this.cows, cowCfg);
     }
+    const departed = this.cows.filter((a) => a.exiting && a.z > FARM_HALF + 1);
+    departed.forEach((a) => {
+      const message = `CATTLE EXIT ALERT — Cow ${a.id} has left the farm through the south gate.`;
+      this.pushEvent('movement', message, 'warning');
+      if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('eri-cattle-exited', { detail: { cowId: a.id, gate: 'south', simulated: true } }));
+    });
     this.cows = this.cows.filter((a) => !(a.exiting && a.z > FARM_HALF + 1));
     for (const a of this.wildlife) {
       if (!this.wildlifeEnabled) { a.speed = 0; continue; }
@@ -345,6 +351,22 @@ export class Simulation {
   restoreCattle() {
     this.spawnCows();
     this.pushEvent('system', `Simulated herd restored: ${this.cows.length} cattle back in the farm`, 'info');
+  }
+
+  /** Send one selected virtual cow through the south gate. */
+  sendSingleCowOut(cowId: string): boolean {
+    const cow = this.cows.find((a) => a.id === cowId && !a.exiting);
+    if (!cow) return false;
+    cow.exiting = true;
+    cow.behavior = 'walk';
+    cow.intent = 'leave';
+    cow.goalX = 0;
+    cow.goalZ = FARM_HALF + 5;
+    cow.timer = 9999;
+    cow.walkSpeed = Math.max(cow.walkSpeed, 2.2);
+    cow.speed = Math.max(cow.speed, 0.35);
+    this.pushEvent('movement', `EXIT IN PROGRESS — Cow ${cow.id} is heading to the south farm gate.`, 'notice');
+    return true;
   }
 
   /** Animate the herd through the south gate, then remove each cow after it exits the fence. */
