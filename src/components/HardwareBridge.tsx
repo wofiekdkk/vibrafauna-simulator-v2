@@ -23,6 +23,9 @@ function triggerFarmReaction(sensorId: keyof typeof SENSOR_POSITIONS, strength: 
   if (now - (lastTrigger.get(sensorId) ?? 0) < 1800) return;
   lastTrigger.set(sensorId, now);
   if (sensorId !== 'SW-420') useFarmSafety.getState().recordFenceActivity(sensorId, source, strength);
+  // Only start a single-cow demo when the operator explicitly arms it.
+  // The physical sensor supplies a vibration trigger, not proof of a real cow exit.
+  useFarmSafety.getState().triggerPhysicalExit(sensorId);
   const pos = SENSOR_POSITIONS[sensorId];
   window.dispatchEvent(new CustomEvent('eri-hardware-activity', { detail: { sensorId, x: pos.x, z: pos.z, strength, source } }));
   const radius = useHardware.getState().reactionRadius;
