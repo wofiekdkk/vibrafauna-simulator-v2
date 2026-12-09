@@ -3,6 +3,8 @@ import dynamic from 'next/dynamic';
 import { Controls } from './ui/Controls';
 import { Metrics, SensorPanel, CameraPanel, EventFeed } from './ui/Panels';
 import { CameraOverlay } from './ui/CameraOverlay';
+import { HardwareBridge } from './HardwareBridge';
+import { HardwarePanel } from './ui/HardwarePanel';
 
 const FarmCanvas = dynamic(() => import('./scene/FarmCanvas'), {
   ssr: false,
@@ -12,13 +14,14 @@ const FarmCanvas = dynamic(() => import('./scene/FarmCanvas'), {
 export default function Dashboard() {
   return (
     <div className="h-screen w-screen flex flex-col bg-[#0b1118] text-slate-200 overflow-hidden">
+      <HardwareBridge />
       <header className="flex items-center gap-3 px-4 py-2 border-b border-slate-800 bg-[#0d141d]">
         <span className="text-emerald-400 font-semibold tracking-wide">VibraFauna</span>
-        <span className="text-xs text-slate-500">AIoT farm monitoring · Simulator V2 · all sensor data simulated</span>
+        <span className="text-xs text-slate-500">AIoT farm monitoring · Live hardware + farm digital twin</span>
       </header>
       <Controls />
       <div className="flex flex-1 min-h-0">
-        <aside className="w-[320px] shrink-0 overflow-y-auto p-2 space-y-2 border-r border-slate-800"><Metrics /><SensorPanel /></aside>
+        <aside className="w-[320px] shrink-0 overflow-y-auto p-2 space-y-2 border-r border-slate-800"><Metrics /><HardwarePanel /><SensorPanel /></aside>
         <main className="relative flex-1 min-w-0">
           <div className="absolute inset-0"><FarmCanvas /></div>
           <CameraOverlay />
