@@ -5,27 +5,27 @@ import { publishSnapshot } from './snapshot';
 
 export type Status = 'ready' | 'running' | 'paused';
 export type TimeOfDay = 'morning' | 'day' | 'evening' | 'night';
-export type ToggleKey = 'showSensors' | 'showCameras' | 'showWildlife' | 'showOverlays';
+export type ToggleKey = 'showCameras' | 'showWildlife' | 'showOverlays';
 
 interface UIState {
   status: Status; speed: number; timeOfDay: TimeOfDay;
-  showSensors: boolean; showCameras: boolean; showWildlife: boolean; showOverlays: boolean;
-  selectedSensor: string | null; selectedCamera: string | null;
+  showCameras: boolean; showWildlife: boolean; showOverlays: boolean;
+  selectedCamera: string | null;
   start: () => void; pause: () => void; resume: () => void; reset: () => void;
   setSpeed: (s: number) => void; setTimeOfDay: (t: TimeOfDay) => void;
   toggle: (k: ToggleKey) => void;
-  selectSensor: (id: string | null) => void; selectCamera: (id: string | null) => void;
+  selectCamera: (id: string | null) => void;
 }
 
 /** UI/control state only. Simulation state lives in the engine, not here. */
 export const useUI = create<UIState>((set, get) => ({
   status: 'ready', speed: 1, timeOfDay: 'day',
-  showSensors: true, showCameras: true, showWildlife: true, showOverlays: true,
-  selectedSensor: null, selectedCamera: null,
+  showCameras: true, showWildlife: true, showOverlays: true,
+  selectedCamera: null,
   start: () => { set({ status: 'running' }); sim.pushEvent('system', 'Simulation started'); publishSnapshot(); },
   pause: () => { if (get().status !== 'running') return; set({ status: 'paused' }); sim.pushEvent('system', 'Simulation paused'); publishSnapshot(); },
   resume: () => { if (get().status !== 'paused') return; set({ status: 'running' }); sim.pushEvent('system', 'Simulation resumed'); publishSnapshot(); },
-  reset: () => { sim.reset(); set({ status: 'ready', selectedSensor: null }); publishSnapshot(); },
+  reset: () => { sim.reset(); set({ status: 'ready' }); publishSnapshot(); },
   setSpeed: (speed) => set({ speed }),
   setTimeOfDay: (timeOfDay) => set({ timeOfDay }),
   toggle: (k) => {
@@ -33,7 +33,6 @@ export const useUI = create<UIState>((set, get) => ({
     set({ [k]: v } as Partial<UIState>);
     if (k === 'showWildlife') { sim.wildlifeEnabled = v; sim.pushEvent('system', v ? 'Wildlife simulation enabled' : 'Wildlife simulation disabled'); publishSnapshot(); }
   },
-  selectSensor: (id) => set({ selectedSensor: id }),
   selectCamera: (id) => {
     const prev = get().selectedCamera;
     if (id === prev) return;
