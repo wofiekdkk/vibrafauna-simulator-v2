@@ -19,6 +19,8 @@ interface HardwareState {
   error: string | null;
   accelThreshold: number;
   reactionRadius: number;
+  startleResponseEnabled: boolean;
+  setStartleResponseEnabled: (enabled: boolean) => void;
   setAccelThreshold: (value: number) => void;
   setReactionRadius: (value: number) => void;
   setLive: (value: { connected: boolean; sensor1: ImuReading | null; sensor2: ImuReading | null; vibration: number | null; updatedAt: string | null; error: string | null }) => void;
@@ -31,6 +33,8 @@ export const useHardware = create<HardwareState>((set) => ({
   connected: false, sensor1: null, sensor2: null, vibration: null,
   updatedAt: null, error: 'Waiting for Arduino backend',
   accelThreshold: 0.16, reactionRadius: 25,
+  startleResponseEnabled: true,
+  setStartleResponseEnabled: (enabled) => set({ startleResponseEnabled: enabled }),
   setAccelThreshold: (value) => set({ accelThreshold: value }),
   setReactionRadius: (value) => set({ reactionRadius: value }),
   setLive: (value) => set(value),
