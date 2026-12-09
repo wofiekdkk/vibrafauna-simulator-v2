@@ -44,7 +44,7 @@ export function HardwareBridge() {
         const b = validImu(data.sensor2) ? data.sensor2 : null;
         const connected = data.connected === true && !!a?.online && !!b?.online;
         const vibration = Number.isFinite(Number(data.vibration)) ? Number(data.vibration) : null;
-        setLive({ connected, sensor1: a, sensor2: b, vibration, updatedAt: data.timestamp ?? new Date().toISOString(), error: connected ? null : 'Arduino or one or more sensors are offline', setLive });
+        setLive({ connected, sensor1: a, sensor2: b, vibration, updatedAt: data.timestamp ?? new Date().toISOString(), error: connected ? null : 'Arduino or one or more sensors are offline' });
         // The first three farm nodes are bound to the physical hardware: MPU6050 #1, MPU6050 #2, SW-420.
         const dev1 = a ? Math.abs(magnitude(a) - 1) : 0;
         const dev2 = b ? Math.abs(magnitude(b) - 1) : 0;
@@ -54,7 +54,7 @@ export function HardwareBridge() {
         publishSnapshot();
       } catch (error) {
         if (stopped) return;
-        setLive({ connected: false, sensor1: null, sensor2: null, vibration: null, updatedAt: null, error: error instanceof Error ? error.message : 'Cannot reach ERI backend', setLive });
+        setLive({ connected: false, sensor1: null, sensor2: null, vibration: null, updatedAt: null, error: error instanceof Error ? error.message : 'Cannot reach ERI backend' });
         [0,1,2].forEach((i) => applySensor(i, 'Hardware sensor', false, 0, 0, false));
         publishSnapshot();
       }
