@@ -10,7 +10,7 @@ const NODES = [
   { id: 'MPU6050-2', x: -39, z: -6, color: '#38bdf8' },
   { id: 'SW-420', x: -14, z: -31, color: '#fb923c' },
 ];
-function Pulse({ node, trigger }: { node: typeof NODES[number]; trigger: number }) {
+function Pulse({ node }: { node: typeof NODES[number] }) {
   const rings = useRef<(THREE.Mesh | null)[]>([]);
   const materials = useRef<(THREE.MeshBasicMaterial | null)[]>([]);
   const started = useRef(-100);
@@ -21,7 +21,7 @@ function Pulse({ node, trigger }: { node: typeof NODES[number]; trigger: number 
     };
     window.addEventListener('eri-hardware-activity', onActivity);
     return () => window.removeEventListener('eri-hardware-activity', onActivity);
-  }, [node.id, trigger]);
+  }, [node.id]);
   useFrame(() => {
     const elapsed = performance.now() / 1000 - started.current;
     rings.current.forEach((ring, i) => {
@@ -47,6 +47,5 @@ function Pulse({ node, trigger }: { node: typeof NODES[number]; trigger: number 
   </group>;
 }
 export function HardwareEffects() {
-  const [trigger, setTrigger] = [0, (_: number) => {}] as const;
-  return <>{NODES.map((node) => <Pulse key={node.id} node={node} trigger={trigger} />)}</>;
+  return <>{NODES.map((node) => <Pulse key={node.id} node={node} />)}</>;
 }
