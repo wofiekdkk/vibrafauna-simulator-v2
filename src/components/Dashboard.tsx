@@ -4,6 +4,7 @@ import { Controls } from './ui/Controls';
 import { Metrics, CameraPanel, EventFeed } from './ui/Panels';
 import { CameraOverlay } from './ui/CameraOverlay';
 import { HardwareBridge } from './HardwareBridge';
+import { HardwarePanel } from './ui/HardwarePanel';
 
 const FarmCanvas = dynamic(() => import('./scene/FarmCanvas'), {
   ssr: false,
@@ -20,7 +21,7 @@ export default function Dashboard() {
       </header>
       <Controls />
       <div className="flex flex-1 min-h-0">
-        <aside className="w-[320px] shrink-0 overflow-y-auto p-2 space-y-2 border-r border-slate-800"><Metrics /></aside>
+        <aside className="w-[320px] shrink-0 overflow-y-auto p-2 space-y-2 border-r border-slate-800"><Metrics /><HardwarePanel /></aside>
         <main className="relative flex-1 min-w-0">
           <div className="absolute inset-0"><FarmCanvas /></div>
           <CameraOverlay />
