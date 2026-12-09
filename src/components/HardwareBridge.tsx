@@ -1,5 +1,7 @@
 'use client';
 import { useEffect } from 'react';
+import { sim } from '@/sim/instance';
+import { publishSnapshot } from '@/store/snapshot';
 import { useHardware, type ImuReading } from '@/store/hardware';
 
 const API = '/eri-api';
@@ -25,7 +27,8 @@ export function HardwareBridge() {
         setLive({ connected, sensor1: a, sensor2: b, vibration, updatedAt: data.timestamp ?? new Date().toISOString(), error: connected ? null : 'Arduino or one or more sensors are offline' });
         // Only real SW-420 transitions create vibration events; no virtual sensor events are generated.
         if (vibration !== null && previousVibration !== null && vibration !== previousVibration) {
-          window.dispatchEvent(new CustomEvent('eri-vibration-event', { detail: { vibration, timestamp: data.timestamp ?? new Date().toISOString() } }));
+          sim.pushEvent('sensor', vibration === 1 ? 'Physical SW-420 detected vibration' : 'Physical SW-420 returned to baseline', vibration === 1 ? 'warning' : 'info');
+          publishSnapshot();
         }
         if (vibration !== null) previousVibration = vibration;
       } catch (error) {
