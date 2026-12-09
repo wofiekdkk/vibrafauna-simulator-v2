@@ -5,30 +5,10 @@ import { publishSnapshot } from '@/store/snapshot';
 import { useHardware, type ImuReading } from '@/store/hardware';
 
 const API = '/eri-api';
-const magnitude = (r: ImuReading) => Math.sqrt(r.ax*r.ax + r.ay*r.ay + r.az*r.az);
 const validImu = (v: any): v is ImuReading => !!v && typeof v === 'object'
   && ['ax','ay','az','gx','gy','gz','temperature'].every((k) => Number.isFinite(Number(v[k])));
 
-function applySensor(index: number, name: string, online: boolean, rms: number, peak: number, active: boolean) {
-  const s = sim.sensors[index];
-  if (!s) return;
-  const wasActive = s.status === 'active' || s.status === 'warning';
-  s.connected = online;
-  s.rms = online ? rms : 0;
-  s.peak = online ? peak : 0;
-  s.status = !online ? 'offline' : active ? (rms >= 0.25 ? 'warning' : 'active') : 'online';
-  s.sampleT = sim.time;
-  s.history.push(online ? rms : 0);
-  if (s.history.length > 60) s.history.shift();
-  if (active && !wasActive) {
-    s.lastEventT = sim.time;
-    s.lastSource = 'Physical sensor';
-    s.lastDist = 0;
-    sim.pushEvent('sensor', name + ' detected a live hardware vibration', rms >= 0.25 ? 'warning' : 'notice');
-  } else if (!active && wasActive) {
-    sim.pushEvent('sensor', name + ' returned to baseline', 'info');
-  }
-}
+let previousVibration: number | null = null;
 
 export function HardwareBridge() {
   const setLive = useHardware((s) => s.setLive);
@@ -45,18 +25,16 @@ export function HardwareBridge() {
         const connected = data.connected === true && !!a?.online && !!b?.online;
         const vibration = Number.isFinite(Number(data.vibration)) ? Number(data.vibration) : null;
         setLive({ connected, sensor1: a, sensor2: b, vibration, updatedAt: data.timestamp ?? new Date().toISOString(), error: connected ? null : 'Arduino or one or more sensors are offline' });
-        // The first three farm nodes are bound to the physical hardware: MPU6050 #1, MPU6050 #2, SW-420.
-        const dev1 = a ? Math.abs(magnitude(a) - 1) : 0;
-        const dev2 = b ? Math.abs(magnitude(b) - 1) : 0;
-        applySensor(0, 'MPU6050 #1', !!a?.online, dev1, dev1, dev1 >= 0.08);
-        applySensor(1, 'MPU6050 #2', !!b?.online, dev2, dev2, dev2 >= 0.08);
-        applySensor(2, 'SW-420', vibration !== null, vibration ? 1 : 0, vibration ? 1 : 0, vibration === 1);
-        publishSnapshot();
+        // Only real SW-420 transitions create vibration events; no virtual sensor events are generated.
+        if (vibration !== null && previousVibration !== null && vibration !== previousVibration) {
+          sim.pushEvent('sensor', vibration === 1 ? 'Physical SW-420 detected vibration' : 'Physical SW-420 returned to baseline', vibration === 1 ? 'warning' : 'info');
+          publishSnapshot();
+        }
+        if (vibration !== null) previousVibration = vibration;
       } catch (error) {
         if (stopped) return;
         setLive({ connected: false, sensor1: null, sensor2: null, vibration: null, updatedAt: null, error: error instanceof Error ? error.message : 'Cannot reach ERI backend' });
-        [0,1,2].forEach((i) => applySensor(i, 'Hardware sensor', false, 0, 0, false));
-        publishSnapshot();
+        previousVibration = null;
       }
     };
     void poll();
