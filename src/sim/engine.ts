@@ -17,7 +17,7 @@ export interface Animal {
   goalX: number; goalZ: number;
   phase: number; headDown: number; lie: number;
   walkSpeed: number; sociability: number; homeX: number; homeZ: number;
-  lastEventT: number; nearPerimeter: boolean; perimeterT: number;
+  lastEventT: number; nearPerimeter: boolean; perimeterT: number; exiting: boolean;
 }
 
 export type EventType = 'movement' | 'sensor' | 'wildlife' | 'camera' | 'system';
@@ -87,7 +87,7 @@ export class Simulation {
       behavior: 'idle', intent: 'wander', timer: range(r, 0.5, 8),
       goalX: x, goalZ: z, phase: r() * Math.PI * 2, headDown: 0, lie: 0,
       walkSpeed: speedBase, sociability: range(r, 0.3, 0.9), homeX, homeZ,
-      lastEventT: -999, nearPerimeter: false, perimeterT: -999,
+      lastEventT: -999, nearPerimeter: false, perimeterT: -999, exiting: false,
     };
   }
 
@@ -140,10 +140,13 @@ export class Simulation {
     const wildCfg: MotionCfg = { accel: 1.0, decel: 1.4, turnMax: 1.2, sepRadius: 2.0, boundary: (a) => this.wildBoundary(a) };
 
     for (const a of this.cows) {
-      a.timer -= dt;
-      if (a.timer <= 0) this.chooseCowBehavior(a);
+      if (!a.exiting) {
+        a.timer -= dt;
+        if (a.timer <= 0) this.chooseCowBehavior(a);
+      }
       this.move(a, dt, this.cows, cowCfg);
     }
+    this.cows = this.cows.filter((a) => !(a.exiting && a.z > FARM_HALF + 1));
     for (const a of this.wildlife) {
       if (!this.wildlifeEnabled) { a.speed = 0; continue; }
       a.timer -= dt;
@@ -189,7 +192,9 @@ export class Simulation {
     const wantLie = a.behavior === 'rest' && a.speed < 0.05 ? 1 : 0;
     a.lie += (wantLie - a.lie) * Math.min(1, dt * 1.2);
     if (a.kind === 'cow') {
-      const B = FARM_HALF - 2.5; a.x = clamp(a.x, -B, B); a.z = clamp(a.z, -B, B);
+      if (!a.exiting) {
+        const B = FARM_HALF - 2.5; a.x = clamp(a.x, -B, B); a.z = clamp(a.z, -B, B);
+      }
     } else this.clampWild(a);
   }
 
@@ -296,6 +301,21 @@ export class Simulation {
       this.pushEvent('wildlife', `Wildlife detected near perimeter: ${LABEL[a.kind]} ${a.id}, ${side} fence, ${(cheb - FARM_HALF).toFixed(1)} m from fence`, 'notice');
     }
     a.nearPerimeter = near;
+  }
+
+  /** Animate the herd through the south gate, then remove each cow after it exits the fence. */
+  evacuateCattle() {
+    this.cows.forEach((a) => {
+      a.exiting = true;
+      a.behavior = 'walk';
+      a.intent = 'leave';
+      a.goalX = range(this.rng, -2.8, 2.8);
+      a.goalZ = FARM_HALF + 5;
+      a.timer = 9999;
+      a.walkSpeed = Math.max(a.walkSpeed, 2.2);
+      a.speed = Math.max(a.speed, 0.35);
+    });
+    this.pushEvent('system', `Herd evacuation started: ${this.cows.length} cattle moving toward the south gate`, 'notice');
   }
 
   // ---------------------------------------------------------------- snapshot for the dashboard
