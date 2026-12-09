@@ -6,9 +6,9 @@ import { heightAt } from '@/sim/terrain';
 
 type Activity = { sensorId: string; x: number; z: number; strength: number; source: string };
 const NODES = [
-  { id: 'MPU6050-1', x: -54, z: -35, color: '#38bdf8' },
-  { id: 'MPU6050-2', x: -42, z: -53, color: '#38bdf8' },
-  { id: 'SW-420', x: -14, z: -31, color: '#fb923c' },
+  { id: 'MPU6050-1', x: -52, z: -52, color: '#38bdf8' },
+  { id: 'MPU6050-2', x: 52, z: 52, color: '#38bdf8' },
+  { id: 'SW-420', x: 0, z: 54, color: '#fb923c' },
 ];
 function Pulse({ node }: { node: typeof NODES[number] }) {
   const rings = useRef<(THREE.Mesh | null)[]>([]);
