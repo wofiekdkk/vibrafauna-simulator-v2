@@ -3,7 +3,7 @@ import { useSnapshot } from '@/store/snapshot';
 import { useHardware } from '@/store/hardware';
 import { useUI } from '@/store/ui';
 import { CAMERA_DEFS } from '@/sim/layout';
-import { fmtT, STATUS_STYLE } from './fmt';
+import { fmtT } from './fmt';
 
 const Card = ({ title, children, right }: { title: string; children: React.ReactNode; right?: React.ReactNode }) => (
   <section className="rounded-lg border border-slate-800 bg-[#101822] p-3">
