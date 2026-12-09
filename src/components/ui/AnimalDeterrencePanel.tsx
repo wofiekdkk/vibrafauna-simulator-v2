@@ -128,7 +128,6 @@ export function AnimalDeterrencePanel() {
     // Drive one intruder per button press so the selected scenario is clear
     // and the simulation does not create a confusing multi-animal rush.
     const animal = [...sim.wildlife]
-      .filter((candidate) => !candidate.intrusionStage)
       .sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0];
     if (animal) {
       animal.behavior = 'walk';
