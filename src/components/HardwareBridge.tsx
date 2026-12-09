@@ -28,7 +28,7 @@ function triggerFarmReaction(sensorId: HardwareSensorId, strength: number, sourc
   window.dispatchEvent(new CustomEvent('eri-hardware-activity', { detail: { sensorId, x: pos.x, z: pos.z, strength, source } }));
   const startleEnabled = useHardware.getState().startleResponseEnabled;
   const radius = useHardware.getState().reactionRadius;
-  const nearby = [...sim.cows, ...sim.wildlife].filter((animal) => Math.hypot(animal.x - pos.x, animal.z - pos.z) <= radius);
+  const nearby = [...sim.cows.filter((animal) => !animal.exiting), ...sim.wildlife].filter((animal) => Math.hypot(animal.x - pos.x, animal.z - pos.z) <= radius);
   if (startleEnabled) {
     nearby.forEach((animal) => {
       const dx = animal.x - pos.x, dz = animal.z - pos.z;
