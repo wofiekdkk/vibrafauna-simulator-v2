@@ -80,6 +80,19 @@ export function FarmSafetyPanel() {
         <div className="rounded bg-slate-900/70 p-2"><div className="text-[10px] text-slate-500">Exits recorded</div><div className="text-base font-semibold text-slate-100">{safety.exits}</div></div>
       </div>
       <p className="text-[9px] leading-4 text-slate-500">This count tracks the virtual cattle models in the digital twin. Actual livestock counting requires camera-based object detection; MPU6050 vibration readings cannot count animals.</p>
+      <div className="rounded border border-sky-900 bg-sky-950/30 p-2 space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <div className="text-[10px] font-semibold text-sky-200">Physical sensor → single-cow exit demo</div>
+            <div className="text-[9px] text-slate-400">{safety.physicalExitDemoArmed ? 'ARMED · waiting for actual sensor vibration' : 'Disarmed · arm before creating a vibration'}</div>
+          </div>
+          <span className={'rounded px-2 py-1 text-[9px] font-bold ' + (safety.physicalExitDemoArmed ? 'bg-amber-500/20 text-amber-200' : 'bg-slate-800 text-slate-400')}>{safety.physicalExitDemoArmed ? 'ARMED' : 'OFF'}</span>
+        </div>
+        <button className={button + ' w-full ' + (safety.physicalExitDemoArmed ? 'border-amber-500 bg-amber-900/40 text-amber-200' : 'border-sky-700 bg-sky-900/40 text-sky-200')} onClick={() => safety.armPhysicalExitDemo(!safety.physicalExitDemoArmed)} disabled={!hardware.sensor1?.online && !hardware.sensor2?.online && hardware.vibration === null}>
+          {safety.physicalExitDemoArmed ? 'Cancel physical exit demo' : 'Arm physical sensor exit demo'}
+        </button>
+        <p className="text-[9px] leading-4 text-slate-500">After arming, the next real MPU6050 acceleration-change or SW-420 vibration trigger sends one virtual cow toward the south gate. The cow-exit alert is confirmed only when the virtual cow crosses the simulated fence. Sensor vibration alone cannot prove that a real cow exited.</p>
+      </div>
       <div className="grid grid-cols-2 gap-1.5">
         <button className={button + ' border-amber-700 bg-amber-900/40 text-amber-200'} onClick={() => safety.simulateIntrusionAt('MPU6050-1')}>⚠ Intrusion · NW sensor</button>
         <button className={button + ' border-amber-700 bg-amber-900/40 text-amber-200'} onClick={() => safety.simulateIntrusionAt('MPU6050-2')}>⚠ Intrusion · SE sensor</button>
