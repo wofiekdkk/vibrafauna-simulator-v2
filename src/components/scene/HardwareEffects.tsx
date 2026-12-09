@@ -1,0 +1,52 @@
+'use client';
+import { useEffect, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
+import * as THREE from 'three';
+import { heightAt } from '@/sim/terrain';
+
+type Activity = { sensorId: string; x: number; z: number; strength: number; source: string };
+const NODES = [
+  { id: 'MPU6050-1', x: -26, z: -18, color: '#38bdf8' },
+  { id: 'MPU6050-2', x: -39, z: -6, color: '#38bdf8' },
+  { id: 'SW-420', x: -14, z: -31, color: '#fb923c' },
+];
+function Pulse({ node, trigger }: { node: typeof NODES[number]; trigger: number }) {
+  const rings = useRef<(THREE.Mesh | null)[]>([]);
+  const materials = useRef<(THREE.MeshBasicMaterial | null)[]>([]);
+  const started = useRef(-100);
+  useEffect(() => {
+    const onActivity = (event: Event) => {
+      const detail = (event as CustomEvent<Activity>).detail;
+      if (detail?.sensorId === node.id) started.current = performance.now() / 1000;
+    };
+    window.addEventListener('eri-hardware-activity', onActivity);
+    return () => window.removeEventListener('eri-hardware-activity', onActivity);
+  }, [node.id, trigger]);
+  useFrame(() => {
+    const elapsed = performance.now() / 1000 - started.current;
+    rings.current.forEach((ring, i) => {
+      const mat = materials.current[i];
+      if (!ring || !mat) return;
+      const phase = (elapsed - i * 0.42) / 1.8;
+      const active = phase >= 0 && phase <= 1;
+      ring.visible = active;
+      if (active) {
+        const radius = 1.2 + phase * 10;
+        ring.scale.setScalar(radius);
+        mat.opacity = (1 - phase) * 0.7;
+      }
+    });
+  });
+  const y = heightAt(node.x, node.z) + 0.28;
+  return <group position={[node.x, y, node.z]}>
+    <mesh rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.85, 24]} /><meshBasicMaterial color={node.color} transparent opacity={0.3} depthWrite={false} /></mesh>
+    {[0, 1, 2].map((i) => <mesh key={i} ref={(el) => { rings.current[i] = el; }} rotation={[-Math.PI / 2, 0, 0]} visible={false}>
+      <ringGeometry args={[0.9, 1.08, 64]} />
+      <meshBasicMaterial ref={(m) => { materials.current[i] = m; }} color={node.color} transparent opacity={0} side={THREE.DoubleSide} depthWrite={false} />
+    </mesh>)}
+  </group>;
+}
+export function HardwareEffects() {
+  const [trigger, setTrigger] = [0, (_: number) => {}] as const;
+  return <>{NODES.map((node) => <Pulse key={node.id} node={node} trigger={trigger} />)}</>;
+}
