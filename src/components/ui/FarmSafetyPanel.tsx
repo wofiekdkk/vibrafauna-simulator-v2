@@ -10,12 +10,15 @@ export function FarmSafetyPanel() {
     const next = !safety.virtualBuzzerOn;
     safety.setVirtualBuzzer(next);
     if (next) {
-      const radius = 25;
-      [...sim.cows, ...sim.wildlife].filter((a) => Math.hypot(a.x + 26, a.z + 18) <= radius).forEach((a) => {
-        const dx = a.x + 26, dz = a.z + 18, d = Math.hypot(dx, dz) || 1;
+      const radius = 32;
+      const fencePoints = [{ x: -54, z: -35 }, { x: -42, z: -53 }];
+      [...sim.cows, ...sim.wildlife].forEach((a) => {
+        const nearest = fencePoints.reduce((best, p) => Math.hypot(a.x-p.x, a.z-p.z) < Math.hypot(a.x-best.x, a.z-best.z) ? p : best, fencePoints[0]);
+        const dx = a.x - nearest.x, dz = a.z - nearest.z, d = Math.hypot(dx, dz) || 1;
+        if (d > radius) return;
         a.behavior = 'walk'; a.intent = 'leave';
-        a.goalX = Math.max(-82, Math.min(82, a.x + dx / d * 16));
-        a.goalZ = Math.max(-82, Math.min(82, a.z + dz / d * 16));
+        a.goalX = Math.max(-82, Math.min(82, a.x + dx / d * 20));
+        a.goalZ = Math.max(-82, Math.min(82, a.z + dz / d * 20));
         a.timer = 8; a.speed = Math.max(a.speed, 0.3);
       });
       sim.pushEvent('system', 'Virtual buzzer response: nearby virtual animals are moving away from the fence zone', 'notice');
