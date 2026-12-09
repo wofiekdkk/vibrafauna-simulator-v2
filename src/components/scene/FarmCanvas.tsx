@@ -8,7 +8,7 @@ import { Terrain, Pond } from './Terrain';
 import { Environment } from './Environment';
 import { Lighting } from './Lighting';
 import { FrameLoop } from './FrameLoop';
-import { SensorMarkers, CameraMarkers } from './Markers';
+import { CameraMarkers } from './Markers';
 import { Overlays } from './Overlays';
 
 const COWS = Array.from({ length: COW_COUNT }, (_, i) => i);
@@ -30,7 +30,6 @@ export default function FarmCanvas() {
       <Environment />
       {COWS.map((i) => <Quadruped key={`c${i}`} kind="cow" index={i} />)}
       {WILD.map((i) => <Quadruped key={`w${i}`} kind={i === 3 || i === 5 || i === 7 ? 'fox' : 'deer'} index={i} />)}
-      <SensorMarkers />
       <CameraMarkers />
       <Overlays />
       <OrbitControls enableDamping dampingFactor={0.08} minDistance={12} maxDistance={170} maxPolarAngle={Math.PI * 0.48} target={[0, 0, 0]} />
