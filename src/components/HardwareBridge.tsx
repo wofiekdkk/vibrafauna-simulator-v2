@@ -14,9 +14,9 @@ let previousVibration: number | null = null;
 const previousAccel = new Map<string, [number, number, number]>();
 const lastTrigger = new Map<string, number>();
 const SENSOR_POSITIONS = {
-  'MPU6050-1': { x: -54, z: -35 },
-  'MPU6050-2': { x: -42, z: -53 },
-  'SW-420': { x: -14, z: -31 },
+  'MPU6050-1': { x: -52, z: -52 },
+  'MPU6050-2': { x: 52, z: 52 },
+  'SW-420': { x: 0, z: 54 },
 };
 function triggerFarmReaction(sensorId: keyof typeof SENSOR_POSITIONS, strength: number, source: string) {
   const now = Date.now();
