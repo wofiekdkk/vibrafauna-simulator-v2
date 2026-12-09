@@ -17,6 +17,7 @@ function level(score: number) { return score >= 70 ? 'HIGH' : score >= 35 ? 'MOD
 export function FarmSafetyPanel() {
   const safety = useFarmSafety();
   const hardware = useHardware();
+  const sensorPositions = useHardware((s) => s.sensorPositions);
   const herdCount = useSnapshot((s) => s.snap.metrics.livestockTotal);
   const [selectedCow, setSelectedCow] = useState('C01');
   useEffect(() => {
@@ -35,7 +36,7 @@ export function FarmSafetyPanel() {
       if (useUI.getState().status !== 'running') useUI.getState().start();
       const radius = 48;
       const activeSensor = safety.lastIntrusionSensor ?? safety.lastSensor ?? 'MPU6050-1';
-      const fencePoints = [{ id: 'MPU6050-1', x: -52, z: -52 }, { id: 'MPU6050-2', x: 52, z: 52 }];
+      const fencePoints = [{ id: 'MPU6050-1', ...useHardware.getState().sensorPositions['MPU6050-1'] }, { id: 'MPU6050-2', ...useHardware.getState().sensorPositions['MPU6050-2'] }];
       const origin = fencePoints.find((p) => p.id === activeSensor) ?? fencePoints[0];
       [...sim.cows, ...sim.wildlife].forEach((a) => {
         const dx = a.x - origin.x, dz = a.z - origin.z, d = Math.hypot(dx, dz) || 1;
@@ -71,7 +72,18 @@ export function FarmSafetyPanel() {
           <div className="rounded bg-slate-900/70 p-2"><div className="text-[10px] text-slate-300">MPU6050-1</div><div className="text-xs font-semibold text-sky-300">{hardware.sensor1?.online ? 'ONLINE' : 'OFFLINE'}</div><div className="text-[9px] text-slate-500">north-west corner · activity {safety.sensorActivity['MPU6050-1']}%</div></div>
           <div className="rounded bg-slate-900/70 p-2"><div className="text-[10px] text-slate-300">MPU6050-2</div><div className="text-xs font-semibold text-sky-300">{hardware.sensor2?.online ? 'ONLINE' : 'OFFLINE'}</div><div className="text-[9px] text-slate-500">south-east corner · activity {safety.sensorActivity['MPU6050-2']}%</div></div>
         </div>
-        <p className="text-[9px] leading-4 text-slate-500">MPU6050-1 and MPU6050-2 are placed at opposite NW and SE fence corners. Both feed one combined farm activity index; other zone values are estimates, not independent measurements. Accelerometers cannot identify an animal or prove entry/exit direction.</p>
+        <div className="rounded border border-slate-700 bg-slate-900/70 p-2 space-y-3">
+          <div className="flex items-center justify-between gap-2"><div className="text-[10px] font-semibold text-slate-200">3D sensor placement</div><button className={button + ' border-slate-600 bg-slate-800 text-slate-300'} onClick={() => useHardware.getState().resetSensorPositions()}>Reset positions</button></div>
+          {(['MPU6050-1', 'MPU6050-2'] as const).map((sensor) => <div key={sensor} className="space-y-1.5">
+            <div className="flex items-center justify-between text-[10px]"><span className="font-semibold text-sky-300">{sensor}</span><span className="text-slate-400">X {sensorPositions[sensor].x} m · Z {sensorPositions[sensor].z} m</span></div>
+            <label className="block text-[9px] text-slate-400">X position: {sensorPositions[sensor].x} m</label>
+            <input aria-label={sensor + ' X position'} type="range" min="-56" max="56" step="1" value={sensorPositions[sensor].x} onChange={(e) => useHardware.getState().setSensorPosition(sensor, 'x', Number(e.target.value))} className="w-full accent-sky-400" />
+            <label className="block text-[9px] text-slate-400">Z position: {sensorPositions[sensor].z} m</label>
+            <input aria-label={sensor + ' Z position'} type="range" min="-56" max="56" step="1" value={sensorPositions[sensor].z} onChange={(e) => useHardware.getState().setSensorPosition(sensor, 'z', Number(e.target.value))} className="w-full accent-sky-400" />
+          </div>)}
+          <p className="text-[9px] leading-4 text-slate-500">Move the sliders to reposition the blue sensor markers in the 3D farm. X/Z are simulator map coordinates, not GPS or physical mounting measurements. SW-420 remains at its configured fixed position.</p>
+        </div>
+        <p className="text-[9px] leading-4 text-slate-500">The MPU6050 markers use these coordinates for 3D pulses, proximity reactions, intrusion demonstrations and buzzer response. Vibration sensors cannot identify an animal or prove entry/exit direction.</p>
       </div>
       <div className="grid grid-cols-2 gap-2">
         <div className="rounded bg-slate-900/70 p-2"><div className="text-[10px] text-slate-500">3D simulated cattle count</div><div className="text-xl font-bold text-emerald-300">{herdCount}</div></div>
