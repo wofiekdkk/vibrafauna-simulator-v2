@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { sim } from '@/sim/instance';
 import { publishSnapshot } from './snapshot';
 import { useUI } from './ui';
+import { useHardware } from './hardware';
 
 type FenceSensor = 'MPU6050-1' | 'MPU6050-2';
 type FenceZone = FenceSensor | 'SIMULATED';
@@ -101,7 +102,7 @@ export const useFarmSafety = create<FarmSafetyState>((set) => ({
     useFarmSafety.getState().simulateIntrusionAt(sensor);
   },
   simulateIntrusionAt: (sensor) => {
-    const sensorPosition = sensor === 'MPU6050-1' ? { x: -52, z: -52 } : { x: 52, z: 52 };
+    const sensorPosition = useHardware.getState().sensorPositions[sensor];
     const nearestAnimal = [...sim.wildlife].sort((a, b) =>
       Math.hypot(a.x - sensorPosition.x, a.z - sensorPosition.z) -
       Math.hypot(b.x - sensorPosition.x, b.z - sensorPosition.z)
