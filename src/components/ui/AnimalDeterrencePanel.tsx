@@ -89,6 +89,21 @@ export function AnimalDeterrencePanel() {
     void audioRef.current?.close();
   }, []);
 
+  useEffect(() => {
+    const handleHardwareIntrusion = (event: Event) => {
+      const detail = (event as CustomEvent<{ sensorId?: string }>).detail;
+      setLights(true);
+      setPerimeterLights(true);
+      if (autoBuzzer) {
+        setBuzzer(true);
+        startAudibleBuzzer();
+      }
+      setLastAction('Hardware intrusion alert near ' + (detail?.sensorId ?? 'fence sensor') + '. ' + (autoBuzzer ? 'Buzzer and four corner lights activated.' : 'Four corner lights activated; buzzer remains manual.'));
+    };
+    window.addEventListener('eri-intrusion-demo', handleHardwareIntrusion);
+    return () => window.removeEventListener('eri-intrusion-demo', handleHardwareIntrusion);
+  }, [autoBuzzer, setPerimeterLights]);
+
   const triggerIntrusion = () => {
     const now = new Date().toLocaleTimeString();
     const nearby = [...sim.wildlife]
