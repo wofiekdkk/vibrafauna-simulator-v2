@@ -70,7 +70,8 @@ export function Quadruped({ kind, index }: { kind: Kind; index: number }) {
 
   useFrame(() => {
     const a = (kind === 'cow' ? sim.cows : sim.wildlife)[index];
-    if (!a) return;
+    if (!a) { root.current.visible = false; return; }
+    root.current.visible = true;
     if (kind !== 'cow') {
       const vis = useUI.getState().showWildlife;
       root.current.visible = vis;
