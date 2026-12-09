@@ -1,9 +1,9 @@
 'use client';
 import { useFarmSafety } from '@/store/farmSafety';
 import { sim } from '@/sim/instance';
-import { publishSnapshot } from '@/store/snapshot';
 import { useHardware } from '@/store/hardware';
-import { useSnapshot } from '@/store/snapshot';
+import { useSnapshot, publishSnapshot } from '@/store/snapshot';
+import { useUI } from '@/store/ui';
 
 const button = 'rounded px-2 py-1.5 text-[11px] font-semibold border transition-colors';
 const zones = [
@@ -21,6 +21,7 @@ export function FarmSafetyPanel() {
     const next = !safety.virtualBuzzerOn;
     safety.setVirtualBuzzer(next);
     if (next) {
+      if (useUI.getState().status !== 'running') useUI.getState().start();
       const radius = 48;
       const activeSensor = safety.lastIntrusionSensor ?? safety.lastSensor ?? 'MPU6050-1';
       const fencePoints = [{ id: 'MPU6050-1', x: -52, z: -52 }, { id: 'MPU6050-2', x: 52, z: 52 }];
@@ -62,7 +63,7 @@ export function FarmSafetyPanel() {
         <p className="text-[9px] leading-4 text-slate-500">MPU6050-1 and MPU6050-2 are placed at opposite NW and SE fence corners. Both feed one combined farm activity index; other zone values are estimates, not independent measurements. Accelerometers cannot identify an animal or prove entry/exit direction.</p>
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <div className="rounded bg-slate-900/70 p-2"><div className="text-[10px] text-slate-500">Live 3D cattle count</div><div className="text-xl font-bold text-emerald-300">{herdCount}</div></div>
+        <div className="rounded bg-slate-900/70 p-2"><div className="text-[10px] text-slate-500">3D simulated herd count</div><div className="text-xl font-bold text-emerald-300">{herdCount}</div></div>
         <div className="rounded bg-slate-900/70 p-2"><div className="text-[10px] text-slate-500">Fence alerts</div><div className="text-xl font-bold text-amber-300">{safety.intrusionAlerts}</div></div>
         <div className="rounded bg-slate-900/70 p-2"><div className="text-[10px] text-slate-500">Entries recorded</div><div className="text-base font-semibold text-slate-100">{safety.entries}</div></div>
         <div className="rounded bg-slate-900/70 p-2"><div className="text-[10px] text-slate-500">Exits recorded</div><div className="text-base font-semibold text-slate-100">{safety.exits}</div></div>
@@ -71,7 +72,7 @@ export function FarmSafetyPanel() {
         <button className={button + ' border-amber-700 bg-amber-900/40 text-amber-200'} onClick={() => safety.simulateIntrusionAt('MPU6050-1')}>⚠ Intrusion · NW sensor</button>
         <button className={button + ' border-amber-700 bg-amber-900/40 text-amber-200'} onClick={() => safety.simulateIntrusionAt('MPU6050-2')}>⚠ Intrusion · SE sensor</button>
         <button className={button + ' border-rose-700 bg-rose-900/40 text-rose-200'} onClick={safety.evacuateCattle}>⇢ Remove all cattle</button>
-        <button className={button + ' border-slate-700 bg-slate-800 text-slate-300'} onClick={safety.resetCounts}>Reset counters</button>
+        <button className={button + ' border-slate-700 bg-slate-800 text-slate-300'} onClick={safety.resetCounts}>Restore herd / reset</button>
       </div>
       <button onClick={buzzer} className={'w-full rounded-lg border px-3 py-3 text-sm font-bold ' + (safety.virtualBuzzerOn ? 'border-amber-400 bg-amber-500/20 text-amber-200' : 'border-slate-700 bg-slate-900 text-slate-300')}>
         {safety.virtualBuzzerOn ? '🔊 VIRTUAL BUZZER ON · Animals move away' : '🔇 TURN VIRTUAL BUZZER ON'}
