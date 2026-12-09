@@ -16,6 +16,10 @@ interface FarmSafetyState {
   lastSensor: FenceSensor | null;
   lastIntrusionSensor: FenceSensor | null;
   farmActivity: number;
+  physicalExitDemoArmed: boolean;
+  pendingExitSource: string | null;
+  armPhysicalExitDemo: (enabled: boolean) => void;
+  triggerPhysicalExit: (sensorId: 'MPU6050-1' | 'MPU6050-2' | 'SW-420') => void;
   setVirtualBuzzer: (enabled: boolean) => void;
   recordEntry: () => void;
   recordExit: () => void;
@@ -39,6 +43,31 @@ export const useFarmSafety = create<FarmSafetyState>((set) => ({
   lastSensor: null,
   lastIntrusionSensor: null,
   farmActivity: 0,
+  physicalExitDemoArmed: false,
+  pendingExitSource: null,
+  armPhysicalExitDemo: (enabled) => {
+    set({ physicalExitDemoArmed: enabled, lastAlert: enabled ? 'PHYSICAL EXIT DEMO ARMED — create a real vibration event at one of the connected sensors.' : 'Physical exit demo disarmed.' });
+    sim.pushEvent('system', enabled ? 'Physical sensor cattle-exit demonstration ARMED; waiting for a real hardware trigger.' : 'Physical sensor cattle-exit demonstration disarmed.', enabled ? 'notice' : 'info');
+    publishSnapshot();
+  },
+  triggerPhysicalExit: (sensorId) => {
+    const current = useFarmSafety.getState();
+    if (!current.physicalExitDemoArmed) return;
+    const sensorPosition = sensorId === 'MPU6050-1' ? { x: -52, z: -52 } : sensorId === 'MPU6050-2' ? { x: 52, z: 52 } : { x: 0, z: 54 };
+    const cow = [...sim.cows].filter((animal) => !animal.exiting).sort((a, b) =>
+      Math.hypot(a.x - sensorPosition.x, a.z - sensorPosition.z) - Math.hypot(b.x - sensorPosition.x, b.z - sensorPosition.z)
+    )[0];
+    if (!cow || !sim.sendSingleCowOut(cow.id)) {
+      set({ physicalExitDemoArmed: false, lastAlert: 'Physical sensor trigger received, but no available virtual cow could be selected.' });
+      publishSnapshot();
+      return;
+    }
+    set({ physicalExitDemoArmed: false, pendingExitSource: sensorId, lastSensor: sensorId === 'SW-420' ? current.lastSensor : sensorId, lastAlert: `PHYSICAL SENSOR TRIGGER — ${sensorId} detected vibration. Demo response: Cow ${cow.id} is moving toward the south gate. This is not a verified real-world cattle exit.` });
+    if (useUI.getState().status !== 'running') useUI.getState().start();
+    sim.pushEvent('sensor', `PHYSICAL SENSOR EXIT DEMO — ${sensorId} triggered; virtual Cow ${cow.id} dispatched toward the south gate.`, 'warning');
+    if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('eri-physical-exit-start', { detail: { sensorId, cowId: cow.id, simulated: true } }));
+    publishSnapshot();
+  },
   setVirtualBuzzer: (enabled) => {
     set({ virtualBuzzerOn: enabled });
     sim.pushEvent('system', enabled ? 'VIRTUAL BUZZER ENABLED — simulated deterrent active' : 'Virtual buzzer disabled', enabled ? 'notice' : 'info');
@@ -105,7 +134,7 @@ export const useFarmSafety = create<FarmSafetyState>((set) => ({
     publishSnapshot();
   },
   confirmCowExit: (cowId) => {
-    set((s) => ({ exits: s.exits + 1, lastAlert: `CATTLE EXIT ALERT — Cow ${cowId} has left the farm through the south gate.` }));
+    set((s) => ({ exits: s.exits + 1, lastAlert: s.pendingExitSource ? `PHYSICAL SENSOR DEMO COMPLETE — Cow ${cowId} crossed the virtual south gate after a ${s.pendingExitSource} vibration trigger. This confirms the simulator movement, not a real animal crossing.` : `CATTLE EXIT ALERT — Cow ${cowId} has left the farm through the south gate.`, pendingExitSource: null }));
     publishSnapshot();
   },
   evacuateCattle: () => {
@@ -118,7 +147,7 @@ export const useFarmSafety = create<FarmSafetyState>((set) => ({
   },
   resetCounts: () => {
     sim.restoreCattle();
-    set({ herdCount: 18, entries: 0, exits: 0, intrusionAlerts: 0, lastAlert: null, virtualBuzzerOn: false, sensorActivity: initialSensorActivity, lastSensor: null, lastIntrusionSensor: null, farmActivity: 0 });
+    set({ herdCount: 18, entries: 0, exits: 0, intrusionAlerts: 0, lastAlert: null, virtualBuzzerOn: false, sensorActivity: initialSensorActivity, lastSensor: null, lastIntrusionSensor: null, farmActivity: 0, physicalExitDemoArmed: false, pendingExitSource: null });
     sim.pushEvent('system', 'Whole-farm monitoring counters and activity indicators reset', 'info');
     publishSnapshot();
   },
