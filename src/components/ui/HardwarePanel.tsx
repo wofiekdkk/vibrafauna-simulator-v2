@@ -1,8 +1,8 @@
 'use client';
-import { useHardware } from '@/store/hardware';
+import { useHardware, type ImuReading } from '@/store/hardware';
 
 const fmt = (v: number | undefined) => v == null || !Number.isFinite(v) ? '--' : v.toFixed(3);
-function ImuCard({ title, reading }: { title: string; reading: ReturnType<typeof useHardware.getState>['sensor1'] }) {
+function ImuCard({ title, reading }: { title: string; reading: ImuReading | null }) {
   return <div className="rounded bg-slate-900/70 p-2">
     <div className="mb-1 flex justify-between text-xs"><span className="font-semibold text-slate-200">{title}</span><span className={reading?.online ? 'text-emerald-400' : 'text-red-400'}>{reading?.online ? 'ONLINE' : 'OFFLINE'}</span></div>
     <div className="grid grid-cols-3 gap-1 text-[10px] text-slate-400">
