@@ -11,6 +11,7 @@ interface UIState {
   status: Status; speed: number; timeOfDay: TimeOfDay;
   showCameras: boolean; showWildlife: boolean; showOverlays: boolean;
   selectedCamera: string | null;
+  perimeterLights: boolean; setPerimeterLights: (active: boolean) => void;
   start: () => void; pause: () => void; resume: () => void; reset: () => void;
   setSpeed: (s: number) => void; setTimeOfDay: (t: TimeOfDay) => void;
   toggle: (k: ToggleKey) => void;
@@ -21,7 +22,8 @@ interface UIState {
 export const useUI = create<UIState>((set, get) => ({
   status: 'ready', speed: 1, timeOfDay: 'day',
   showCameras: true, showWildlife: true, showOverlays: true,
-  selectedCamera: null,
+  selectedCamera: null, perimeterLights: false,
+  setPerimeterLights: (active) => set({ perimeterLights: active }),
   start: () => { set({ status: 'running' }); sim.pushEvent('system', 'Simulation started'); publishSnapshot(); },
   pause: () => { if (get().status !== 'running') return; set({ status: 'paused' }); sim.pushEvent('system', 'Simulation paused'); publishSnapshot(); },
   resume: () => { if (get().status !== 'paused') return; set({ status: 'running' }); sim.pushEvent('system', 'Simulation resumed'); publishSnapshot(); },

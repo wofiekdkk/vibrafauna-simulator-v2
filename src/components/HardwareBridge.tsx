@@ -13,33 +13,40 @@ const validImu = (v: any): v is ImuReading => !!v && typeof v === 'object'
 let previousVibration: number | null = null;
 const previousAccel = new Map<string, [number, number, number]>();
 const lastTrigger = new Map<string, number>();
-const SENSOR_POSITIONS = {
-  'MPU6050-1': { x: -52, z: -52 },
-  'MPU6050-2': { x: 52, z: 52 },
-  'SW-420': { x: 0, z: 54 },
-};
-function triggerFarmReaction(sensorId: keyof typeof SENSOR_POSITIONS, strength: number, source: string) {
+const SW420_POSITION = { x: 0, z: 54 };
+type HardwareSensorId = 'MPU6050-1' | 'MPU6050-2' | 'SW-420';
+function triggerFarmReaction(sensorId: HardwareSensorId, strength: number, source: string) {
   const now = Date.now();
   if (now - (lastTrigger.get(sensorId) ?? 0) < 1800) return;
   lastTrigger.set(sensorId, now);
   if (sensorId !== 'SW-420') useFarmSafety.getState().recordFenceActivity(sensorId, source, strength);
-  const pos = SENSOR_POSITIONS[sensorId];
+  // Only start a single-cow demo when the operator explicitly arms it.
+  // The physical sensor supplies a vibration trigger, not proof of a real cow exit.
+  useFarmSafety.getState().triggerPhysicalExit(sensorId);
+  const positions = useHardware.getState().sensorPositions;
+  const pos = sensorId === 'SW-420' ? SW420_POSITION : positions[sensorId];
   window.dispatchEvent(new CustomEvent('eri-hardware-activity', { detail: { sensorId, x: pos.x, z: pos.z, strength, source } }));
+  const startleEnabled = useHardware.getState().startleResponseEnabled;
   const radius = useHardware.getState().reactionRadius;
   const nearby = [...sim.cows, ...sim.wildlife].filter((animal) => Math.hypot(animal.x - pos.x, animal.z - pos.z) <= radius);
-  nearby.forEach((animal) => {
-    const dx = animal.x - pos.x, dz = animal.z - pos.z;
-    const length = Math.hypot(dx, dz) || 1;
-    animal.behavior = 'walk';
-    animal.intent = 'leave';
-    animal.goalX = Math.max(-82, Math.min(82, animal.x + (dx / length) * 12));
-    animal.goalZ = Math.max(-82, Math.min(82, animal.z + (dz / length) * 12));
-    animal.timer = 6;
-    animal.speed = Math.max(animal.speed, 0.25);
-  });
+  if (startleEnabled) {
+    nearby.forEach((animal) => {
+      const dx = animal.x - pos.x, dz = animal.z - pos.z;
+      const length = Math.hypot(dx, dz) || 1;
+      animal.behavior = 'walk';
+      animal.intent = 'leave';
+      animal.goalX = Math.max(-82, Math.min(82, animal.x + (dx / length) * 12));
+      animal.goalZ = Math.max(-82, Math.min(82, animal.z + (dz / length) * 12));
+      animal.timer = 6;
+      animal.speed = Math.max(animal.speed, 0.25);
+    });
+  }
   const ui = useUI.getState();
   if (ui.status !== 'running') ui.start();
-  sim.pushEvent('sensor', sensorId + ' detected ' + source + '; ' + nearby.length + ' nearby animal(s) showing simulated startle response', 'warning');
+  const eventMessage = startleEnabled
+    ? sensorId + ' detected ' + source + '; ' + nearby.length + ' nearby animal(s) showing simulated startle response'
+    : sensorId + ' detected ' + source + '; startle response is OFF, no animal movement triggered';
+  sim.pushEvent('sensor', eventMessage, 'warning');
   publishSnapshot();
 }
 

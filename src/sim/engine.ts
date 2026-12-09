@@ -18,6 +18,7 @@ export interface Animal {
   phase: number; headDown: number; lie: number;
   walkSpeed: number; sociability: number; homeX: number; homeZ: number;
   lastEventT: number; nearPerimeter: boolean; perimeterT: number; exiting: boolean;
+  intrusionStage?: 'enter' | 'leave' | 'deep';
 }
 
 export type EventType = 'movement' | 'sensor' | 'wildlife' | 'camera' | 'system';
@@ -146,11 +147,20 @@ export class Simulation {
       }
       this.move(a, dt, this.cows, cowCfg);
     }
+    const departed = this.cows.filter((a) => a.exiting && a.z > FARM_HALF + 1);
+    departed.forEach((a) => {
+      const message = `CATTLE EXIT ALERT — Cow ${a.id} has left the farm through the south gate.`;
+      this.pushEvent('movement', message, 'warning');
+      if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('eri-cattle-exited', { detail: { cowId: a.id, gate: 'south', simulated: true } }));
+    });
     this.cows = this.cows.filter((a) => !(a.exiting && a.z > FARM_HALF + 1));
     for (const a of this.wildlife) {
       if (!this.wildlifeEnabled) { a.speed = 0; continue; }
-      a.timer -= dt;
-      if (a.timer <= 0) this.chooseWildBehavior(a);
+      // Intrusion routes are scripted; don't let random wildlife behavior overwrite them.
+      if (!a.intrusionStage) {
+        a.timer -= dt;
+        if (a.timer <= 0) this.chooseWildBehavior(a);
+      }
       this.move(a, dt, this.wildlife, wildCfg);
       this.checkPerimeter(a);
     }
@@ -195,7 +205,34 @@ export class Simulation {
       if (!a.exiting) {
         const B = FARM_HALF - 2.5; a.x = clamp(a.x, -B, B); a.z = clamp(a.z, -B, B);
       }
-    } else this.clampWild(a);
+    } else {
+      const intrusionDistance = Math.hypot(a.goalX - a.x, a.goalZ - a.z);
+      if (a.intrusionStage === 'enter' && intrusionDistance < 1.8) {
+        // Once inside, turn toward the nearest fence edge and leave.
+        a.intrusionStage = 'leave';
+        a.intent = 'leave';
+        a.behavior = 'walk';
+        if (Math.abs(a.x) > Math.abs(a.z)) {
+          a.goalX = Math.sign(a.x || 1) * (FARM_HALF + 24);
+          a.goalZ = a.z;
+        } else {
+          a.goalX = a.x;
+          a.goalZ = Math.sign(a.z || 1) * (FARM_HALF + 24);
+        }
+      } else if (a.intrusionStage === 'deep' && intrusionDistance < 1.8) {
+        // Deep-entry mode finishes inside the farm instead of wandering randomly.
+        a.behavior = 'idle';
+        a.intent = 'approach';
+        a.speed = 0;
+        a.goalX = a.x;
+        a.goalZ = a.z;
+      } else if (a.intrusionStage === 'leave' && Math.max(Math.abs(a.x), Math.abs(a.z)) > FARM_HALF + 4) {
+        a.intrusionStage = undefined;
+        a.intent = 'wander';
+        a.timer = 0;
+      }
+      this.clampWild(a);
+    }
   }
 
   private cowBoundary(a: Animal): [number, number] {
@@ -207,6 +244,7 @@ export class Simulation {
   }
 
   private wildBoundary(a: Animal): [number, number] {
+    if (a.intrusionStage) return [0, 0];
     const cheb = Math.max(Math.abs(a.x), Math.abs(a.z));
     if (cheb < FARM_HALF + 3.5) { const m = Math.hypot(a.x, a.z) || 1; return [(a.x / m) * 1.5, (a.z / m) * 1.5]; }
     if (cheb > 88) { const m = Math.hypot(a.x, a.z) || 1; return [(-a.x / m) * 1.5, (-a.z / m) * 1.5]; }
@@ -214,6 +252,11 @@ export class Simulation {
   }
 
   private clampWild(a: Animal) {
+    if (a.intrusionStage) {
+      a.x = clamp(a.x, -88, 88);
+      a.z = clamp(a.z, -88, 88);
+      return;
+    }
     const cheb = Math.max(Math.abs(a.x), Math.abs(a.z));
     const lo = FARM_HALF + 2.5, hi = 90;
     if (cheb < lo && cheb > 1e-3) { a.x *= lo / cheb; a.z *= lo / cheb; }
@@ -308,6 +351,22 @@ export class Simulation {
   restoreCattle() {
     this.spawnCows();
     this.pushEvent('system', `Simulated herd restored: ${this.cows.length} cattle back in the farm`, 'info');
+  }
+
+  /** Send one selected virtual cow through the south gate. */
+  sendSingleCowOut(cowId: string): boolean {
+    const cow = this.cows.find((a) => a.id === cowId && !a.exiting);
+    if (!cow) return false;
+    cow.exiting = true;
+    cow.behavior = 'walk';
+    cow.intent = 'leave';
+    cow.goalX = 0;
+    cow.goalZ = FARM_HALF + 5;
+    cow.timer = 9999;
+    cow.walkSpeed = Math.max(cow.walkSpeed, 2.2);
+    cow.speed = Math.max(cow.speed, 0.35);
+    this.pushEvent('movement', `EXIT IN PROGRESS — Cow ${cow.id} is heading to the south farm gate.`, 'notice');
+    return true;
   }
 
   /** Animate the herd through the south gate, then remove each cow after it exits the fence. */

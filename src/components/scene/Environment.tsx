@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { heightAt, distToPaths } from '@/sim/terrain';
 import { FARM_HALF, ZONE_BY_ID, POND } from '@/sim/layout';
 import { mulberry32, range } from '@/sim/rng';
+import { useUI } from '@/store/ui';
 
 interface InstProps { geometry: THREE.BufferGeometry; material: THREE.Material; matrices: THREE.Matrix4[]; colors?: THREE.Color[]; cast?: boolean }
 function Instanced({ geometry, material, matrices, colors, cast = false }: InstProps) {
@@ -52,6 +53,47 @@ function Fence() {
   const box = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
   const wood = useMemo(() => new THREE.MeshStandardMaterial({ color: '#7a6244', roughness: 0.9 }), []);
   return (<><Instanced geometry={box} material={wood} matrices={posts} cast /><Instanced geometry={box} material={wood} matrices={rails} /></>);
+}
+
+
+function PerimeterCornerLights() {
+  const active = useUI((state) => state.perimeterLights);
+  const corners: [number, number][] = [
+    [-FARM_HALF, -FARM_HALF],
+    [FARM_HALF, -FARM_HALF],
+    [FARM_HALF, FARM_HALF],
+    [-FARM_HALF, FARM_HALF],
+  ];
+  return (
+    <group>
+      {corners.map(([x, z], index) => (
+        <group key={index} position={[x, heightAt(x, z), z]}>
+          <mesh position={[0, 1.55, 0]} castShadow>
+            <cylinderGeometry args={[0.09, 0.13, 3.1, 8]} />
+            <meshStandardMaterial color="#303b45" metalness={0.75} roughness={0.35} />
+          </mesh>
+          <mesh position={[0, 3.18, 0]}>
+            <sphereGeometry args={[0.27, 16, 12]} />
+            <meshStandardMaterial
+              color={active ? "#ffb52e" : "#4b5158"}
+              emissive={active ? "#ff9d00" : "#000000"}
+              emissiveIntensity={active ? 3.2 : 0}
+              roughness={0.25}
+            />
+          </mesh>
+          {active && (
+            <>
+              <pointLight position={[0, 3.25, 0]} color="#ffb52e" intensity={16} distance={24} decay={2} />
+              <mesh position={[0, 3.18, 0]}>
+                <sphereGeometry args={[0.48, 16, 12]} />
+                <meshBasicMaterial color="#ffbd45" transparent opacity={0.18} depthWrite={false} />
+              </mesh>
+            </>
+          )}
+        </group>
+      ))}
+    </group>
+  );
 }
 
 function Trees() {
@@ -147,5 +189,5 @@ function Structures() {
 }
 
 export function Environment() {
-  return (<><Fence /><Trees /><Grass /><Rocks /><Structures /></>);
+  return (<><Fence /><PerimeterCornerLights /><Trees /><Grass /><Rocks /><Structures /></>);
 }
