@@ -76,6 +76,15 @@ export const useFarmSafety = create<FarmSafetyState>((set) => ({
       Math.hypot(b.x - sensorPosition.x, b.z - sensorPosition.z)
     )[0];
     const animalName = nearestAnimal ? nearestAnimal.kind.toUpperCase() : 'WILDLIFE ANIMAL';
+    if (nearestAnimal) {
+      nearestAnimal.intrusionStage = 'enter';
+      nearestAnimal.behavior = 'walk';
+      nearestAnimal.intent = 'approach';
+      nearestAnimal.goalX = Math.sign(sensorPosition.x) * 52;
+      nearestAnimal.goalZ = Math.sign(sensorPosition.z) * 52;
+      nearestAnimal.timer = 24;
+      nearestAnimal.speed = Math.max(nearestAnimal.speed, nearestAnimal.walkSpeed * 0.9);
+    }
     const message = `SIMULATED INTRUSION — ${animalName} jumped the fence near ${sensor} (${sensor === 'MPU6050-1' ? 'north-west' : 'south-east'} corner).`;
     set((s) => ({ intrusionAlerts: s.intrusionAlerts + 1, lastAlert: message, lastSensor: sensor, lastIntrusionSensor: sensor, farmActivity: Math.max(s.farmActivity, 92), sensorActivity: { ...s.sensorActivity, [sensor]: 100 } }));
     if (useUI.getState().status !== 'running') useUI.getState().start();
