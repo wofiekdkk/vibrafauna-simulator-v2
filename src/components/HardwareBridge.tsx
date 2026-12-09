@@ -14,7 +14,8 @@ let previousVibration: number | null = null;
 const previousAccel = new Map<string, [number, number, number]>();
 const lastTrigger = new Map<string, number>();
 const SW420_POSITION = { x: 0, z: 54 };
-function triggerFarmReaction(sensorId: keyof typeof SENSOR_POSITIONS, strength: number, source: string) {
+type HardwareSensorId = 'MPU6050-1' | 'MPU6050-2' | 'SW-420';
+function triggerFarmReaction(sensorId: HardwareSensorId, strength: number, source: string) {
   const now = Date.now();
   if (now - (lastTrigger.get(sensorId) ?? 0) < 1800) return;
   lastTrigger.set(sensorId, now);
