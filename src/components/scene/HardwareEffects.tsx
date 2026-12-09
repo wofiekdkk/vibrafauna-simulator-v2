@@ -6,8 +6,9 @@ import { heightAt } from '@/sim/terrain';
 import { useHardware } from '@/store/hardware';
 
 type Activity = { sensorId: string; x: number; z: number; strength: number; source: string };
-const SW420_NODE = { id: 'SW-420', x: 0, z: 54, color: '#fb923c' };
-function Pulse({ node }: { node: typeof NODES[number] }) {
+type SensorNode = { id: string; x: number; z: number; color: string };
+const SW420_NODE: SensorNode = { id: 'SW-420', x: 0, z: 54, color: '#fb923c' };
+function Pulse({ node }: { node: SensorNode }) {
   const rings = useRef<(THREE.Mesh | null)[]>([]);
   const materials = useRef<(THREE.MeshBasicMaterial | null)[]>([]);
   const started = useRef(-100);
