@@ -125,10 +125,12 @@ export function AnimalDeterrencePanel() {
 
   const triggerIntrusion = () => {
     const now = new Date().toLocaleTimeString();
-    const nearby = [...sim.wildlife]
-      .sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))
-      .slice(0, 2);
-    nearby.forEach((animal) => {
+    // Drive one intruder per button press so the selected scenario is clear
+    // and the simulation does not create a confusing multi-animal rush.
+    const animal = [...sim.wildlife]
+      .filter((candidate) => !candidate.intrusionStage)
+      .sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0];
+    if (animal) {
       animal.behavior = 'walk';
       animal.intrusionStage = entryMode === 'deep-entry' ? 'deep' : 'enter';
       if (entryMode === 'deep-entry') {
@@ -147,7 +149,7 @@ export function AnimalDeterrencePanel() {
       }
       animal.timer = 24;
       animal.speed = Math.max(animal.speed, animal.walkSpeed * 0.9);
-    });
+    }
     const movementLabel = entryMode === 'deep-entry' ? 'jumped the fence and moved deeper into the farm' : 'jumped the fence, entered the farm, and is leaving';
     const message = 'INTRUSION ALERT — SIMULATED ' + selected.toUpperCase() + ' — ' + selected.toLowerCase() + ' ' + movementLabel + '. Scenario: ' + (entryMode === 'deep-entry' ? 'deep entry' : 'enter and leave').toUpperCase() + '. This is a simulation, not a confirmed sensor identification.';
     sim.pushEvent('wildlife', message, 'warning');
@@ -210,7 +212,7 @@ export function AnimalDeterrencePanel() {
             </button>
           ))}
         </div>
-        <p className="mt-1 text-[9px] text-slate-500">{species.find((s) => s.name === selected)?.note}. Scenario selection is a demonstration label, not AI identification.</p>
+        <p className="mt-1 text-[9px] text-slate-500">{species.find((s) => s.name === selected)?.note}. One simulated intruder moves per trigger. Scenario selection changes the demo label only; it does not identify or change the 3D animal species.</p>
       </div>
       <div className="space-y-1.5 rounded bg-slate-900/70 p-2">
         <div className="text-[9px] uppercase text-slate-500">Intruder movement</div>
