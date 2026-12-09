@@ -6,6 +6,7 @@ import { publishSnapshot } from '@/store/snapshot';
 import { useUI } from '@/store/ui';
 
 type Intruder = 'Wild boar' | 'Deer' | 'Monkey';
+type EntryMode = 'enter-leave' | 'deep-entry';
 const species: { name: Intruder; note: string; icon: string }[] = [
   { name: 'Wild boar', note: 'Ground-level perimeter activity', icon: '🐗' },
   { name: 'Deer', note: 'Fast-moving perimeter approach', icon: '🦌' },
@@ -20,12 +21,15 @@ export function AnimalDeterrencePanel() {
   const [buzzer, setBuzzer] = useState(false);
   const [lights, setLights] = useState(false);
   const [nightAuto, setNightAuto] = useState(true);
+  const [entryMode, setEntryMode] = useState<EntryMode>('enter-leave');
+  const [autoBuzzer, setAutoBuzzer] = useState(true);
   const [lastAction, setLastAction] = useState('No intrusion scenario triggered yet');
   const [intrusions, setIntrusions] = useState(0);
   const audioRef = useRef<AudioContext | null>(null);
   const oscillatorRef = useRef<OscillatorNode | null>(null);
   const gainRef = useRef<GainNode | null>(null);
   const timeOfDay = useUI((s) => s.timeOfDay);
+  const setPerimeterLights = useUI((s) => s.setPerimeterLights);
   const isNight = timeOfDay === 'night';
 
   useEffect(() => {
@@ -33,12 +37,13 @@ export function AnimalDeterrencePanel() {
     const timer = window.setTimeout(() => {
       setBuzzer(false);
       setLights(false);
+      setPerimeterLights(false);
       setLastAction('Virtual deterrent cycle ended automatically');
       sim.pushEvent('system', 'Virtual deterrent cycle ended automatically (simulation only)', 'info');
       publishSnapshot();
     }, 8000);
     return () => window.clearTimeout(timer);
-  }, [buzzer, lights]);
+  }, [buzzer, lights, setPerimeterLights]);
 
   const startAudibleBuzzer = () => {
     try {
@@ -90,23 +95,33 @@ export function AnimalDeterrencePanel() {
       .sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))
       .slice(0, 2);
     nearby.forEach((animal) => {
-      const dx = animal.x, dz = animal.z;
-      const length = Math.hypot(dx, dz) || 1;
       animal.behavior = 'walk';
-      animal.intent = 'leave';
-      animal.goalX = Math.max(-88, Math.min(88, animal.x + dx / length * 24));
-      animal.goalZ = Math.max(-88, Math.min(88, animal.z + dz / length * 24));
+      if (entryMode === 'deep-entry') {
+        animal.intent = 'wander';
+        animal.goalX = Math.max(-72, Math.min(72, animal.x * 0.25));
+        animal.goalZ = Math.max(-72, Math.min(72, animal.z * 0.25));
+      } else {
+        const dx = animal.x, dz = animal.z;
+        const length = Math.hypot(dx, dz) || 1;
+        animal.intent = 'leave';
+        animal.goalX = Math.max(-88, Math.min(88, animal.x + dx / length * 24));
+        animal.goalZ = Math.max(-88, Math.min(88, animal.z + dz / length * 24));
+      }
       animal.timer = 12;
       animal.speed = Math.max(animal.speed, animal.walkSpeed * 0.9);
     });
-    const message = 'SIMULATED ' + selected.toUpperCase() + ' INTRUSION scenario triggered. Sensor/camera confirmation is not implied.';
+    const movementLabel = entryMode === 'deep-entry' ? 'entered deeper into the farm' : 'crossed the fence and is leaving the farm';
+    const message = 'INTRUSION ALERT — SIMULATED ' + selected.toUpperCase() + ' — ' + selected.toLowerCase() + ' ' + (entryMode === 'deep-entry' ? 'entered deeper into the farm' : 'crossed the fence and is moving away') + '. Scenario: ' + (entryMode === 'deep-entry' ? 'deep entry' : 'enter and leave') + '. This is a simulation, not a confirmed sensor identification.';
     sim.pushEvent('wildlife', message, 'warning');
     if (useUI.getState().status !== 'running') useUI.getState().start();
     setIntrusions((v) => v + 1);
-    setBuzzer(true);
+    if (autoBuzzer) {
+      setBuzzer(true);
+      startAudibleBuzzer();
+    }
     setLights(true);
-    startAudibleBuzzer();
-    setLastAction(selected + ' scenario triggered at ' + now + '. Nearby 3D wildlife models were instructed to move outward.');
+    setPerimeterLights(true);
+    setLastAction('INTRUSION ALERT — SIMULATED ' + selected.toUpperCase() + ' — ' + movementLabel + '. ' + (autoBuzzer ? 'Buzzer and corner lights activated.' : 'Corner lights activated; buzzer is set to manual activation.') + ' (' + now + ')');
     publishSnapshot();
   };
 
@@ -124,7 +139,8 @@ export function AnimalDeterrencePanel() {
       return;
     }
     setLights(true);
-    setLastAction('Virtual perimeter lights active for up to 8 seconds. No physical light output is connected.');
+    setPerimeterLights(true);
+    setLastAction('Four 3D fence-corner beacons active for up to 8 seconds. No physical light output is connected.');
     sim.pushEvent('system', 'VIRTUAL PERIMETER LIGHTS activated for a short simulated cycle; no physical output connected', 'notice');
     publishSnapshot();
   };
@@ -133,6 +149,7 @@ export function AnimalDeterrencePanel() {
     setBuzzer(false);
     stopAudibleBuzzer();
     setLights(false);
+    setPerimeterLights(false);
     setLastAction('Emergency stop: all virtual deterrent effects switched off.');
     sim.pushEvent('system', 'EMERGENCY STOP — virtual buzzer and lights switched off', 'warning');
     publishSnapshot();
@@ -140,7 +157,6 @@ export function AnimalDeterrencePanel() {
 
   return (
     <>
-    {lights && <div aria-label="Flashing virtual perimeter lights" className="pointer-events-none fixed inset-2 z-[9999] rounded-xl border-[6px] border-amber-300 animate-pulse shadow-[0_0_18px_8px_rgba(251,191,36,0.85),inset_0_0_18px_6px_rgba(251,191,36,0.55)]" />}
     <section className="rounded-lg border border-cyan-900/70 bg-[#101822] p-3 space-y-3">
       <div className="flex items-center justify-between">
         <h3 className="text-[11px] uppercase tracking-wider text-slate-300">Animal intrusion & deterrence</h3>
@@ -158,6 +174,17 @@ export function AnimalDeterrencePanel() {
         </div>
         <p className="mt-1 text-[9px] text-slate-500">{species.find((s) => s.name === selected)?.note}. Scenario selection is a demonstration label, not AI identification.</p>
       </div>
+      <div className="space-y-1.5 rounded bg-slate-900/70 p-2">
+        <div className="text-[9px] uppercase text-slate-500">Intruder movement</div>
+        <label className="flex items-center gap-2 text-[10px] text-slate-300">
+          <input type="radio" name="entryMode" checked={entryMode === 'enter-leave'} onChange={() => setEntryMode('enter-leave')} className="accent-cyan-400" />
+          Enter farm and leave
+        </label>
+        <label className="flex items-center gap-2 text-[10px] text-slate-300">
+          <input type="radio" name="entryMode" checked={entryMode === 'deep-entry'} onChange={() => setEntryMode('deep-entry')} className="accent-cyan-400" />
+          Enter deeper into the farm
+        </label>
+      </div>
       <button onClick={triggerIntrusion} className={action + ' w-full border-amber-600 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20'}>
         ⚠ Trigger {selected} intrusion scenario
       </button>
@@ -172,12 +199,16 @@ export function AnimalDeterrencePanel() {
         </div>
       </div>
       <div className="space-y-2">
+        <label className="flex items-center justify-between rounded bg-slate-900/70 p-2 text-[10px] text-slate-300">
+          <span>Automatically run buzzer on intrusion</span>
+          <input type="checkbox" checked={autoBuzzer} onChange={(e) => setAutoBuzzer(e.target.checked)} className="accent-cyan-400" />
+        </label>
         <div className="flex items-center justify-between">
           <div><div className="text-xs font-semibold text-slate-200">🔊 Buzzer</div><div className="text-[9px] text-slate-500">Audible browser buzzer · 8-second auto-off</div></div>
           <button onClick={activateBuzzer} className={action + ' ' + (buzzer ? onStyle : offStyle)}>{buzzer ? 'ACTIVE' : 'Activate'}</button>
         </div>
         <div className="flex items-center justify-between">
-          <div><div className="text-xs font-semibold text-slate-200">💡 Perimeter lights</div><div className="text-[9px] text-slate-500">Visible flashing perimeter overlay · 8-second auto-off</div></div>
+          <div><div className="text-xs font-semibold text-slate-200">💡 Perimeter lights</div><div className="text-[9px] text-slate-500">4 flashing beacons mounted at the 3D fence corners · 8-second auto-off</div></div>
           <button onClick={activateLights} className={action + ' ' + (lights ? onStyle : offStyle)}>{lights ? 'ACTIVE' : 'Activate'}</button>
         </div>
         <label className="flex items-center justify-between rounded bg-slate-900/70 p-2 text-[10px] text-slate-300">
@@ -195,7 +226,7 @@ export function AnimalDeterrencePanel() {
         <div className="mb-1 text-[9px] uppercase tracking-wider text-slate-500">Latest response</div>
         <p className="text-[10px] leading-4 text-slate-300">{lastAction}</p>
       </div>
-      <p className="text-[9px] leading-4 text-slate-500">Browser demo: buzzer audio plays through this device's speakers (browser sound must be enabled); flashing perimeter overlay is visible on screen. These are not physical farm outputs. Real hardware still needs a backend command and properly rated driver circuit. MPU6050 + SW-420 cannot identify or count wildlife.</p>
+      <p className="text-[9px] leading-4 text-slate-500">Browser demo: buzzer audio plays through this device's speakers (browser sound must be enabled); four corner-mounted beacons flash and cast light into the 3D farm scene. These are not physical farm outputs. Real hardware still needs a backend command and properly rated driver circuit. MPU6050 + SW-420 cannot identify or count wildlife.</p>
     </section>
     </>
   );
