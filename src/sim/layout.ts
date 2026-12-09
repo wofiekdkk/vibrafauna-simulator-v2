@@ -1,4 +1,4 @@
-/** Static farm layout: zones, paths, sensors, cameras. Pure data, no Three.js. */
+/** Static farm layout: zones, paths and cameras. Pure data, no Three.js. */
 export const FARM_HALF = 56; // fence at +-56 m
 export const WORLD_HALF = 100;
 export const POND = { x: 34, z: 24, radius: 9, waterY: -0.4, floorY: -1.0 };
@@ -24,20 +24,6 @@ export const PATHS: [number, number][][] = [
   [[-4, 14], [-16, 2], [-26, -10]],
   [[0, 32], [18, 36], [34, 32]],
   [[20, -14], [32, -30], [42, -42]],
-];
-
-export interface SensorDef { id: string; name: string; x: number; z: number; zoneId: string; role: string; offline?: boolean }
-export const SENSOR_DEFS: SensorDef[] = [
-  { id: 'S01', name: 'MPU6050 #1', x: -26, z: -18, zoneId: 'graze', role: 'Physical accelerometer / gyroscope' },
-  { id: 'S02', name: 'MPU6050 #2', x: -39, z: -6, zoneId: 'graze', role: 'Physical accelerometer / gyroscope' },
-  { id: 'S03', name: 'SW-420', x: -14, z: -31, zoneId: 'graze', role: 'Physical digital vibration switch' },
-  { id: 'S04', name: 'Central Field', x: 0, z: 0, zoneId: 'central', role: 'Central farm area' },
-  { id: 'S05', name: 'Feeding Zone', x: 20, z: -20, zoneId: 'feed', role: 'Feeding zone' },
-  { id: 'S06', name: 'Water Edge', x: 34, z: 15, zoneId: 'water', role: 'Water area' },
-  { id: 'S07', name: 'Open Grass', x: -22, z: 27, zoneId: 'grass', role: 'Livestock grazing' },
-  { id: 'S08', name: 'North Perimeter', x: 0, z: -54, zoneId: 'appN', role: 'Perimeter / wildlife approach' },
-  { id: 'S09', name: 'East Perimeter', x: 54, z: -4, zoneId: 'appE', role: 'Perimeter / wildlife approach' },
-  { id: 'S10', name: 'West Perimeter', x: -54, z: 16, zoneId: 'appW', role: 'Perimeter / wildlife approach', offline: true },
 ];
 
 export interface CameraDef {
