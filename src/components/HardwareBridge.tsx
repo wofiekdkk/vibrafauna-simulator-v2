@@ -4,6 +4,7 @@ import { sim } from '@/sim/instance';
 import { publishSnapshot } from '@/store/snapshot';
 import { useUI } from '@/store/ui';
 import { useHardware, type ImuReading } from '@/store/hardware';
+import { useFarmSafety } from '@/store/farmSafety';
 
 const API = '/eri-api';
 const validImu = (v: any): v is ImuReading => !!v && typeof v === 'object'
@@ -13,14 +14,15 @@ let previousVibration: number | null = null;
 const previousAccel = new Map<string, [number, number, number]>();
 const lastTrigger = new Map<string, number>();
 const SENSOR_POSITIONS = {
-  'MPU6050-1': { x: -26, z: -18 },
-  'MPU6050-2': { x: -39, z: -6 },
+  'MPU6050-1': { x: -54, z: -35 },
+  'MPU6050-2': { x: -42, z: -53 },
   'SW-420': { x: -14, z: -31 },
 };
 function triggerFarmReaction(sensorId: keyof typeof SENSOR_POSITIONS, strength: number, source: string) {
   const now = Date.now();
   if (now - (lastTrigger.get(sensorId) ?? 0) < 1800) return;
   lastTrigger.set(sensorId, now);
+  if (sensorId !== 'SW-420') useFarmSafety.getState().recordFenceActivity(sensorId, source);
   const pos = SENSOR_POSITIONS[sensorId];
   window.dispatchEvent(new CustomEvent('eri-hardware-activity', { detail: { sensorId, x: pos.x, z: pos.z, strength, source } }));
   const radius = useHardware.getState().reactionRadius;
