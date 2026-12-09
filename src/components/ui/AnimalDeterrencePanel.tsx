@@ -40,6 +40,50 @@ export function AnimalDeterrencePanel() {
     return () => window.clearTimeout(timer);
   }, [buzzer, lights]);
 
+  const startAudibleBuzzer = () => {
+    try {
+      const AudioContextClass = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioContextClass) return;
+      const context = audioRef.current ?? new AudioContextClass();
+      audioRef.current = context;
+      void context.resume();
+      stopAudibleBuzzer();
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      const pulse = context.createOscillator();
+      oscillator.type = 'square';
+      oscillator.frequency.value = 880;
+      gain.gain.value = 0.07;
+      pulse.type = 'square';
+      pulse.frequency.value = 2.5;
+      pulse.connect(gain.gain);
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      pulse.start();
+      oscillator.start();
+      oscillatorRef.current = oscillator;
+      gainRef.current = gain;
+    } catch (error) {
+      console.warn('Could not start browser buzzer audio:', error);
+    }
+  };
+
+  const stopAudibleBuzzer = () => {
+    try { oscillatorRef.current?.stop(); } catch {}
+    oscillatorRef.current = null;
+    gainRef.current?.disconnect();
+    gainRef.current = null;
+  };
+
+  useEffect(() => {
+    if (!buzzer) stopAudibleBuzzer();
+  }, [buzzer]);
+
+  useEffect(() => () => {
+    stopAudibleBuzzer();
+    void audioRef.current?.close();
+  }, []);
+
   const triggerIntrusion = () => {
     const now = new Date().toLocaleTimeString();
     const nearby = [...sim.wildlife]
