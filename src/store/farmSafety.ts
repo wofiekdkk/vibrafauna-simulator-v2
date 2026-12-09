@@ -23,6 +23,8 @@ interface FarmSafetyState {
   simulateIntrusion: () => void;
   simulateIntrusionAt: (sensor: FenceSensor) => void;
   evacuateCattle: () => void;
+  sendSingleCowOut: (cowId: string) => void;
+  confirmCowExit: (cowId: string) => void;
   resetCounts: () => void;
 }
 const initialSensorActivity: Record<FenceSensor, number> = { 'MPU6050-1': 0, 'MPU6050-2': 0 };
@@ -90,6 +92,20 @@ export const useFarmSafety = create<FarmSafetyState>((set) => ({
     if (useUI.getState().status !== 'running') useUI.getState().start();
     if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('eri-intrusion-demo', { detail: { sensorId: sensor } }));
     sim.pushEvent('wildlife', 'INTRUSION ALERT — ' + message, 'warning');
+    publishSnapshot();
+  },
+  sendSingleCowOut: (cowId) => {
+    const started = sim.sendSingleCowOut(cowId);
+    if (!started) {
+      set({ lastAlert: `Cow ${cowId} is unavailable or already leaving.` });
+      return;
+    }
+    if (useUI.getState().status !== 'running') useUI.getState().start();
+    set({ lastAlert: `Exit started: Cow ${cowId} is walking toward the south gate. Alert will be recorded when it crosses the fence.` });
+    publishSnapshot();
+  },
+  confirmCowExit: (cowId) => {
+    set((s) => ({ exits: s.exits + 1, lastAlert: `CATTLE EXIT ALERT — Cow ${cowId} has left the farm through the south gate.` }));
     publishSnapshot();
   },
   evacuateCattle: () => {
