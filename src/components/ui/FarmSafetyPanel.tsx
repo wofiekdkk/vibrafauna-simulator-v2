@@ -115,7 +115,7 @@ export function FarmSafetyPanel() {
         <button className={button + ' w-full ' + (safety.physicalExitDemoArmed ? 'border-amber-500 bg-amber-900/40 text-amber-200' : 'border-sky-700 bg-sky-900/40 text-sky-200')} onClick={() => safety.armPhysicalExitDemo(!safety.physicalExitDemoArmed)} disabled={!hardware.sensor1?.online && !hardware.sensor2?.online && hardware.vibration === null}>
           {safety.physicalExitDemoArmed ? 'Cancel physical exit demo' : 'Arm physical sensor exit demo'}
         </button>
-        <p className="text-[9px] leading-4 text-slate-500">After arming, the next real MPU6050 acceleration-change or SW-420 vibration trigger sends one virtual cow toward the south gate. The cow-exit alert is confirmed only when the virtual cow crosses the simulated fence. Sensor vibration alone cannot prove that a real cow exited.</p>
+        <p className="text-[9px] leading-4 text-slate-500">Place the MPU6050 marker beside the south gate, then arm this demo. The next sensor trigger selects the nearest virtual cow inside the gate detection radius and sends it through the south gate. The CATTLE EXIT ALERT appears only after the cow crosses the virtual boundary. Vibration alone cannot identify a real cow or prove a real-world crossing.</p>
       </div>
       <div className="grid grid-cols-2 gap-1.5">
         <button className={button + ' border-amber-700 bg-amber-900/40 text-amber-200'} onClick={() => safety.simulateIntrusionAt('MPU6050-1')}>⚠ Intrusion · NW sensor</button>
