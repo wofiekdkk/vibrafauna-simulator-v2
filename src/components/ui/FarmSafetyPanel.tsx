@@ -3,6 +3,7 @@ import { useFarmSafety } from '@/store/farmSafety';
 import { sim } from '@/sim/instance';
 import { publishSnapshot } from '@/store/snapshot';
 import { useHardware } from '@/store/hardware';
+import { useSnapshot } from '@/store/snapshot';
 
 const button = 'rounded px-2 py-1.5 text-[11px] font-semibold border transition-colors';
 const zones = [
@@ -15,15 +16,17 @@ function level(score: number) { return score >= 70 ? 'HIGH' : score >= 35 ? 'MOD
 export function FarmSafetyPanel() {
   const safety = useFarmSafety();
   const hardware = useHardware();
+  const herdCount = useSnapshot((s) => s.snap.metrics.livestockTotal);
   const buzzer = () => {
     const next = !safety.virtualBuzzerOn;
     safety.setVirtualBuzzer(next);
     if (next) {
-      const radius = 32;
-      const fencePoints = [{ x: -54, z: -35 }, { x: -42, z: -53 }];
+      const radius = 48;
+      const activeSensor = safety.lastIntrusionSensor ?? safety.lastSensor ?? 'MPU6050-1';
+      const fencePoints = [{ id: 'MPU6050-1', x: -52, z: -52 }, { id: 'MPU6050-2', x: 52, z: 52 }];
+      const origin = fencePoints.find((p) => p.id === activeSensor) ?? fencePoints[0];
       [...sim.cows, ...sim.wildlife].forEach((a) => {
-        const nearest = fencePoints.reduce((best, p) => Math.hypot(a.x-p.x, a.z-p.z) < Math.hypot(a.x-best.x, a.z-best.z) ? p : best, fencePoints[0]);
-        const dx = a.x - nearest.x, dz = a.z - nearest.z, d = Math.hypot(dx, dz) || 1;
+        const dx = a.x - origin.x, dz = a.z - origin.z, d = Math.hypot(dx, dz) || 1;
         if (d > radius) return;
         a.behavior = 'walk'; a.intent = 'leave';
         a.goalX = Math.max(-82, Math.min(82, a.x + dx / d * 20));
@@ -53,27 +56,27 @@ export function FarmSafetyPanel() {
       <div className="space-y-1">
         <div className="text-[10px] text-slate-400">Diagonal fence sensor inputs</div>
         <div className="grid grid-cols-2 gap-2">
-          <div className="rounded bg-slate-900/70 p-2"><div className="text-[10px] text-slate-300">MPU6050-1</div><div className="text-xs font-semibold text-sky-300">{hardware.sensor1?.online ? 'ONLINE' : 'OFFLINE'}</div><div className="text-[9px] text-slate-500">NW fence · activity {safety.sensorActivity['MPU6050-1']}%</div></div>
-          <div className="rounded bg-slate-900/70 p-2"><div className="text-[10px] text-slate-300">MPU6050-2</div><div className="text-xs font-semibold text-sky-300">{hardware.sensor2?.online ? 'ONLINE' : 'OFFLINE'}</div><div className="text-[9px] text-slate-500">Diagonal fence · activity {safety.sensorActivity['MPU6050-2']}%</div></div>
+          <div className="rounded bg-slate-900/70 p-2"><div className="text-[10px] text-slate-300">MPU6050-1</div><div className="text-xs font-semibold text-sky-300">{hardware.sensor1?.online ? 'ONLINE' : 'OFFLINE'}</div><div className="text-[9px] text-slate-500">north-west corner · activity {safety.sensorActivity['MPU6050-1']}%</div></div>
+          <div className="rounded bg-slate-900/70 p-2"><div className="text-[10px] text-slate-300">MPU6050-2</div><div className="text-xs font-semibold text-sky-300">{hardware.sensor2?.online ? 'ONLINE' : 'OFFLINE'}</div><div className="text-[9px] text-slate-500">south-east corner · activity {safety.sensorActivity['MPU6050-2']}%</div></div>
         </div>
-        <p className="text-[9px] leading-4 text-slate-500">Both sensors feed one farm-level activity index. The four-zone heatmap is a model estimate, not four independently measured zones. Accelerometers cannot identify an animal or prove entry/exit direction.</p>
+        <p className="text-[9px] leading-4 text-slate-500">MPU6050-1 and MPU6050-2 are placed at opposite NW and SE fence corners. Both feed one combined farm activity index; other zone values are estimates, not independent measurements. Accelerometers cannot identify an animal or prove entry/exit direction.</p>
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <div className="rounded bg-slate-900/70 p-2"><div className="text-[10px] text-slate-500">Tracked herd count</div><div className="text-xl font-bold text-emerald-300">{safety.herdCount}</div></div>
+        <div className="rounded bg-slate-900/70 p-2"><div className="text-[10px] text-slate-500">Live 3D cattle count</div><div className="text-xl font-bold text-emerald-300">{herdCount}</div></div>
         <div className="rounded bg-slate-900/70 p-2"><div className="text-[10px] text-slate-500">Fence alerts</div><div className="text-xl font-bold text-amber-300">{safety.intrusionAlerts}</div></div>
         <div className="rounded bg-slate-900/70 p-2"><div className="text-[10px] text-slate-500">Entries recorded</div><div className="text-base font-semibold text-slate-100">{safety.entries}</div></div>
         <div className="rounded bg-slate-900/70 p-2"><div className="text-[10px] text-slate-500">Exits recorded</div><div className="text-base font-semibold text-slate-100">{safety.exits}</div></div>
       </div>
       <div className="grid grid-cols-2 gap-1.5">
-        <button className={button + ' border-emerald-700 bg-emerald-900/40 text-emerald-200'} onClick={safety.recordEntry}>＋ Simulate entry</button>
-        <button className={button + ' border-sky-700 bg-sky-900/40 text-sky-200'} onClick={safety.recordExit}>− Simulate exit</button>
-        <button className={button + ' border-amber-700 bg-amber-900/40 text-amber-200'} onClick={safety.simulateIntrusion}>⚠ Simulate intrusion</button>
+        <button className={button + ' border-amber-700 bg-amber-900/40 text-amber-200'} onClick={() => safety.simulateIntrusionAt('MPU6050-1')}>⚠ Intrusion · NW sensor</button>
+        <button className={button + ' border-amber-700 bg-amber-900/40 text-amber-200'} onClick={() => safety.simulateIntrusionAt('MPU6050-2')}>⚠ Intrusion · SE sensor</button>
+        <button className={button + ' border-rose-700 bg-rose-900/40 text-rose-200'} onClick={safety.evacuateCattle}>⇢ Remove all cattle</button>
         <button className={button + ' border-slate-700 bg-slate-800 text-slate-300'} onClick={safety.resetCounts}>Reset counters</button>
       </div>
       <button onClick={buzzer} className={'w-full rounded-lg border px-3 py-3 text-sm font-bold ' + (safety.virtualBuzzerOn ? 'border-amber-400 bg-amber-500/20 text-amber-200' : 'border-slate-700 bg-slate-900 text-slate-300')}>
         {safety.virtualBuzzerOn ? '🔊 VIRTUAL BUZZER ON · Animals move away' : '🔇 TURN VIRTUAL BUZZER ON'}
       </button>
-      <p className="text-[10px] text-slate-500">Virtual buzzer only: the 3D farm simulates the deterrent response. No physical buzzer is controlled.</p>
+      <p className="text-[10px] text-slate-500">Virtual buzzer demonstration: cattle and wildlife near the last intrusion/sensor corner run away in the 3D farm. No physical buzzer is connected.</p>
       {safety.lastAlert && <p className="rounded bg-slate-900/70 p-2 text-[10px] text-slate-300">{safety.lastAlert}</p>}
     </section>
   );
