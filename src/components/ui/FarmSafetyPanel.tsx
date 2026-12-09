@@ -66,6 +66,18 @@ export function FarmSafetyPanel() {
           <div className="mt-1 text-[9px] text-slate-500">{zone.note}</div>
         </div>)}
       </div>
+      <div className="rounded border border-slate-700 bg-slate-900/70 p-2 space-y-2">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <div className="text-[10px] font-semibold text-slate-200">Animal startle response</div>
+            <p className="text-[9px] leading-4 text-slate-500">Controls whether nearby virtual animals move away after a sensor trigger. Sensor readings and alerts continue either way.</p>
+          </div>
+          <button type="button" role="switch" aria-checked={hardware.startleResponseEnabled} onClick={() => useHardware.getState().setStartleResponseEnabled(!hardware.startleResponseEnabled)} className={button + ' shrink-0 ' + (hardware.startleResponseEnabled ? 'border-emerald-700 bg-emerald-900/40 text-emerald-200' : 'border-slate-600 bg-slate-800 text-slate-300')}>
+            {hardware.startleResponseEnabled ? 'ON' : 'OFF'}
+          </button>
+        </div>
+        <div className="text-[9px] font-semibold text-slate-400">{hardware.startleResponseEnabled ? 'Enabled · nearby animals react to detected vibration' : 'Disabled · detection is logged, animals stay on their current route'}</div>
+      </div>
       <div className="space-y-1">
         <div className="text-[10px] text-slate-400">Opposite-corner fence sensor inputs</div>
         <div className="grid grid-cols-2 gap-2">
