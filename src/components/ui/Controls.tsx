@@ -10,7 +10,7 @@ const off = 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700';
 export function Controls() {
   const ui = useUI();
   const time = useSnapshot((s) => s.snap.time);
-  const toggles: [ToggleKey, string][] = [['showSensors', 'Sensors'], ['showCameras', 'Cameras'], ['showWildlife', 'Wildlife'], ['showOverlays', 'Overlays']];
+  const toggles: [ToggleKey, string][] = [['showCameras', 'Cameras'], ['showWildlife', 'Wildlife'], ['showOverlays', 'Overlays']];
   const tod: TimeOfDay[] = ['morning', 'day', 'evening', 'night'];
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2 border-b border-slate-800 bg-[#0f1620]">
