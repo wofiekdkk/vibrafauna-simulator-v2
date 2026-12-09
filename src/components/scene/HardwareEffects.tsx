@@ -6,8 +6,8 @@ import { heightAt } from '@/sim/terrain';
 
 type Activity = { sensorId: string; x: number; z: number; strength: number; source: string };
 const NODES = [
-  { id: 'MPU6050-1', x: -26, z: -18, color: '#38bdf8' },
-  { id: 'MPU6050-2', x: -39, z: -6, color: '#38bdf8' },
+  { id: 'MPU6050-1', x: -54, z: -35, color: '#38bdf8' },
+  { id: 'MPU6050-2', x: -42, z: -53, color: '#38bdf8' },
   { id: 'SW-420', x: -14, z: -31, color: '#fb923c' },
 ];
 function Pulse({ node }: { node: typeof NODES[number] }) {
