@@ -24,14 +24,6 @@ export type EventType = 'movement' | 'sensor' | 'wildlife' | 'camera' | 'system'
 export type Severity = 'info' | 'notice' | 'warning';
 export interface SimEvent { id: number; t: number; type: EventType; severity: Severity; message: string }
 
-/** Shape of a reading, kept identical for simulated and (future) ESP32 hardware sources. */
-export interface SensorReading { sensorId: string; t: number; rms: number; peak: number; simulated: boolean }
-
-export interface SensorSnapshot {
-  id: string; name: string; role: string; zoneName: string; x: number; z: number;
-  status: SensorStatus; connected: boolean; rms: number; peak: number;
-  lastEventT: number | null; lastSource: string | null; lastDist: number; history: number[];
-}
 export interface Metrics { livestockTotal: number; livestockMoving: number; camerasOnline: number; camerasTotal: number; wildlifeTotal: number; wildlifeMoving: number; wildlifeNearPerimeter: number; }
 export interface Snapshot { time: number; metrics: Metrics; events: SimEvent[]; eventVersion: number }
 
@@ -67,7 +59,7 @@ export class Simulation {
     this.reset(seed, false);
   }
 
-  /** Rebuild the whole world from the seed. Clears events, timers and sensor decay state. */
+  /** Rebuild the whole world from the seed. Clears events and movement state. */
   reset(seed = this.seed, announce = true) {
     this.seed = seed;
     this.rng = mulberry32(seed);
