@@ -18,6 +18,7 @@ export interface Animal {
   phase: number; headDown: number; lie: number;
   walkSpeed: number; sociability: number; homeX: number; homeZ: number;
   lastEventT: number; nearPerimeter: boolean; perimeterT: number; exiting: boolean;
+  intrusionStage?: 'enter' | 'leave' | 'deep';
 }
 
 export type EventType = 'movement' | 'sensor' | 'wildlife' | 'camera' | 'system';
@@ -195,7 +196,22 @@ export class Simulation {
       if (!a.exiting) {
         const B = FARM_HALF - 2.5; a.x = clamp(a.x, -B, B); a.z = clamp(a.z, -B, B);
       }
-    } else this.clampWild(a);
+    } else {
+      if (a.intrusionStage === 'enter' && Math.hypot(a.goalX - a.x, a.goalZ - a.z) < 1.8) {
+        a.intrusionStage = 'leave';
+        a.intent = 'leave';
+        if (Math.abs(a.x) > Math.abs(a.z)) {
+          a.goalX = Math.sign(a.x || 1) * (FARM_HALF + 24);
+          a.goalZ = a.z;
+        } else {
+          a.goalX = a.x;
+          a.goalZ = Math.sign(a.z || 1) * (FARM_HALF + 24);
+        }
+      } else if (a.intrusionStage === 'leave' && Math.max(Math.abs(a.x), Math.abs(a.z)) > FARM_HALF + 4) {
+        a.intrusionStage = undefined;
+      }
+      this.clampWild(a);
+    }
   }
 
   private cowBoundary(a: Animal): [number, number] {
@@ -207,6 +223,7 @@ export class Simulation {
   }
 
   private wildBoundary(a: Animal): [number, number] {
+    if (a.intrusionStage) return [0, 0];
     const cheb = Math.max(Math.abs(a.x), Math.abs(a.z));
     if (cheb < FARM_HALF + 3.5) { const m = Math.hypot(a.x, a.z) || 1; return [(a.x / m) * 1.5, (a.z / m) * 1.5]; }
     if (cheb > 88) { const m = Math.hypot(a.x, a.z) || 1; return [(-a.x / m) * 1.5, (-a.z / m) * 1.5]; }
@@ -214,6 +231,11 @@ export class Simulation {
   }
 
   private clampWild(a: Animal) {
+    if (a.intrusionStage) {
+      a.x = clamp(a.x, -88, 88);
+      a.z = clamp(a.z, -88, 88);
+      return;
+    }
     const cheb = Math.max(Math.abs(a.x), Math.abs(a.z));
     const lo = FARM_HALF + 2.5, hi = 90;
     if (cheb < lo && cheb > 1e-3) { a.x *= lo / cheb; a.z *= lo / cheb; }
