@@ -17,7 +17,7 @@ interface HardwareState {
   reactionRadius: number;
   setAccelThreshold: (value: number) => void;
   setReactionRadius: (value: number) => void;
-  setLive: (value: Omit<HardwareState, 'setLive'>) => void;
+  setLive: (value: { connected: boolean; sensor1: ImuReading | null; sensor2: ImuReading | null; vibration: number | null; updatedAt: string | null; error: string | null }) => void;
 }
 export const useHardware = create<HardwareState>((set) => ({
   connected: false, sensor1: null, sensor2: null, vibration: null,
