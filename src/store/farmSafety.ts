@@ -70,7 +70,13 @@ export const useFarmSafety = create<FarmSafetyState>((set) => ({
     useFarmSafety.getState().simulateIntrusionAt(sensor);
   },
   simulateIntrusionAt: (sensor) => {
-    const message = `SIMULATED INTRUSION — person jumped the fence near ${sensor} (${sensor === 'MPU6050-1' ? 'north-west' : 'south-east'} corner).`;
+    const sensorPosition = sensor === 'MPU6050-1' ? { x: -52, z: -52 } : { x: 52, z: 52 };
+    const nearestAnimal = [...sim.wildlife].sort((a, b) =>
+      Math.hypot(a.x - sensorPosition.x, a.z - sensorPosition.z) -
+      Math.hypot(b.x - sensorPosition.x, b.z - sensorPosition.z)
+    )[0];
+    const animalName = nearestAnimal ? nearestAnimal.kind.toUpperCase() : 'WILDLIFE ANIMAL';
+    const message = `SIMULATED INTRUSION — ${animalName} jumped the fence near ${sensor} (${sensor === 'MPU6050-1' ? 'north-west' : 'south-east'} corner).`;
     set((s) => ({ intrusionAlerts: s.intrusionAlerts + 1, lastAlert: message, lastSensor: sensor, lastIntrusionSensor: sensor, farmActivity: Math.max(s.farmActivity, 92), sensorActivity: { ...s.sensorActivity, [sensor]: 100 } }));
     if (useUI.getState().status !== 'running') useUI.getState().start();
     if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('eri-intrusion-demo', { detail: { sensorId: sensor } }));
