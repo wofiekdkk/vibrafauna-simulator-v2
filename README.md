@@ -38,3 +38,8 @@ The dashboard now polls the ERI FastAPI backend through a same-origin Next.js re
 MPU6050 values are displayed in g, degrees/second, and chip temperature °C. The SW-420 is a digital threshold trigger (0/1), not a vibration-intensity or frequency meter. The two MPU6050 acceleration-magnitude deviations are used only as a visual activity indicator. FFT remains a separate signal-processing calculation and should use the backend's sampled acceleration data.
 
 The remaining farm sensor nodes and animal-generated vibration simulation remain simulated; the first three nodes are the physical ERI devices when the backend is connected. This is a hybrid digital-twin mode, not a claim that all farm sensors are physical.
+
+
+## Hardware-only sensor mode
+
+The farm scene no longer renders or simulates virtual sensor nodes, simulated vibration propagation, or animal-generated ground ripples. The 3D farm retains the livestock/wildlife environment and all eight camera markers. The left dashboard panel shows the two physical MPU6050 modules and SW-420 connected to the ERI Arduino backend. The event feed reports SW-420 state transitions from live hardware only. Camera coverage cones and camera selection remain available.
