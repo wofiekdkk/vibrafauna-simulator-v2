@@ -92,6 +92,25 @@ export function AnimalDeterrencePanel() {
   useEffect(() => {
     const handleHardwareIntrusion = (event: Event) => {
       const detail = (event as CustomEvent<{ sensorId?: string }>).detail;
+      const sensorPosition = detail?.sensorId === 'MPU6050-1' ? { x: -52, z: -52 } : { x: 52, z: 52 };
+      const animal = [...sim.wildlife].sort((a, b) =>
+        Math.hypot(a.x - sensorPosition.x, a.z - sensorPosition.z) -
+        Math.hypot(b.x - sensorPosition.x, b.z - sensorPosition.z)
+      )[0];
+      if (animal) {
+        animal.intrusionStage = entryMode === 'deep-entry' ? 'deep' : 'enter';
+        animal.behavior = 'walk';
+        animal.intent = 'approach';
+        if (entryMode === 'deep-entry') {
+          animal.goalX = Math.max(-38, Math.min(38, animal.x * 0.25));
+          animal.goalZ = Math.max(-38, Math.min(38, animal.z * 0.25));
+        } else {
+          animal.goalX = Math.sign(sensorPosition.x) * 52;
+          animal.goalZ = Math.sign(sensorPosition.z) * 52;
+        }
+        animal.timer = 24;
+        animal.speed = Math.max(animal.speed, animal.walkSpeed * 0.9);
+      }
       setLights(true);
       setPerimeterLights(true);
       if (autoBuzzer) {
@@ -102,7 +121,7 @@ export function AnimalDeterrencePanel() {
     };
     window.addEventListener('eri-intrusion-demo', handleHardwareIntrusion);
     return () => window.removeEventListener('eri-intrusion-demo', handleHardwareIntrusion);
-  }, [autoBuzzer, setPerimeterLights]);
+  }, [autoBuzzer, entryMode, setPerimeterLights]);
 
   const triggerIntrusion = () => {
     const now = new Date().toLocaleTimeString();
