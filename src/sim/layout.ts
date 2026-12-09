@@ -28,9 +28,9 @@ export const PATHS: [number, number][][] = [
 
 export interface SensorDef { id: string; name: string; x: number; z: number; zoneId: string; role: string; offline?: boolean }
 export const SENSOR_DEFS: SensorDef[] = [
-  { id: 'S01', name: 'Grazing Core', x: -26, z: -18, zoneId: 'graze', role: 'Livestock grazing' },
-  { id: 'S02', name: 'Grazing West', x: -39, z: -6, zoneId: 'graze', role: 'Livestock grazing' },
-  { id: 'S03', name: 'Grazing North', x: -14, z: -31, zoneId: 'graze', role: 'Livestock grazing' },
+  { id: 'S01', name: 'MPU6050 #1', x: -26, z: -18, zoneId: 'graze', role: 'Physical accelerometer / gyroscope' },
+  { id: 'S02', name: 'MPU6050 #2', x: -39, z: -6, zoneId: 'graze', role: 'Physical accelerometer / gyroscope' },
+  { id: 'S03', name: 'SW-420', x: -14, z: -31, zoneId: 'graze', role: 'Physical digital vibration switch' },
   { id: 'S04', name: 'Central Field', x: 0, z: 0, zoneId: 'central', role: 'Central farm area' },
   { id: 'S05', name: 'Feeding Zone', x: 20, z: -20, zoneId: 'feed', role: 'Feeding zone' },
   { id: 'S06', name: 'Water Edge', x: 34, z: 15, zoneId: 'water', role: 'Water area' },

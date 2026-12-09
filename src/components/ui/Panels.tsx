@@ -1,5 +1,6 @@
 'use client';
 import { useSnapshot } from '@/store/snapshot';
+import { useHardware } from '@/store/hardware';
 import { useUI } from '@/store/ui';
 import { CAMERA_DEFS } from '@/sim/layout';
 import { SENSOR_ACTIVE_ON, SENSOR_WARNING } from '@/sim/engine';
@@ -45,12 +46,13 @@ function Spark({ data }: { data: number[] }) {
 
 export function SensorPanel() {
   const sensors = useSnapshot((s) => s.snap.sensors);
+  const live = useHardware((s) => s.connected);
   const t = useSnapshot((s) => s.snap.time);
   const sel = useUI((s) => s.selectedSensor);
   const select = useUI((s) => s.selectSensor);
   const cur = sensors.find((s) => s.id === sel);
   return (
-    <Card title="Seismic sensors" right={<span className="text-[10px] px-1.5 rounded bg-amber-500/20 text-amber-300">SIMULATED</span>}>
+    <Card title="Farm sensor network" right={<span className="text-[10px] px-1.5 rounded bg-emerald-500/20 text-emerald-300">{live ? "HARDWARE LINKED" : "SIMULATOR / OFFLINE"}</span>}>
       <ul className="space-y-1 max-h-60 overflow-y-auto pr-1">
         {sensors.map((s) => (
           <li key={s.id}>
@@ -66,8 +68,8 @@ export function SensorPanel() {
           <div className="text-slate-200 font-medium">{cur.id} · {cur.name}</div>
           <Spark data={cur.history} />
           <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-slate-400">
-            <span>RMS</span><span className="text-slate-200 font-mono">{cur.rms.toFixed(3)} mm/s (sim)</span>
-            <span>Peak</span><span className="text-slate-200 font-mono">{cur.peak.toFixed(3)} mm/s (sim)</span>
+            <span>{cur.id === 'S01' || cur.id === 'S02' ? 'Accel deviation' : cur.id === 'S03' ? 'Digital output' : 'RMS'}</span><span className="text-slate-200 font-mono">{cur.id === 'S03' ? (cur.connected ? (cur.rms > 0 ? 'HIGH (1)' : 'LOW (0)') : '--') : cur.rms.toFixed(3) + (cur.id === 'S01' || cur.id === 'S02' ? ' g' : ' mm/s (sim)')}</span>
+            <span>{cur.id === 'S01' || cur.id === 'S02' ? 'Peak deviation' : cur.id === 'S03' ? 'Input type' : 'Peak'}</span><span className="text-slate-200 font-mono">{cur.id === 'S03' ? 'Digital' : cur.peak.toFixed(3) + (cur.id === 'S01' || cur.id === 'S02' ? ' g' : ' mm/s (sim)')}</span>
             <span>Link</span><span className="text-slate-200">{cur.connected ? 'connected' : 'disconnected (simulated fault)'}</span>
             <span>Zone</span><span className="text-slate-200">{cur.zoneName}</span>
             <span>Position</span><span className="text-slate-200 font-mono">{cur.x}, {cur.z}</span>
@@ -76,7 +78,7 @@ export function SensorPanel() {
           </div>
         </div>
       )}
-      <p className="mt-2 text-[10px] text-slate-500">All values are simulated from animal movement. Data shape is ESP32-ready (id, t, rms, peak).</p>
+      <p className="mt-2 text-[10px] text-slate-500">First three map nodes are bound to MPU6050 #1, MPU6050 #2 and SW-420 when the ERI backend is connected. Remaining nodes retain simulator-generated values.</p>
     </Card>
   );
 }

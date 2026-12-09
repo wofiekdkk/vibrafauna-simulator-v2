@@ -23,3 +23,18 @@ npm test         # engine unit tests
 - Sensor S10 is intentionally offline (simulated connectivity fault) to exercise the offline state.
 - Toggle Wildlife also disables wildlife simulation. Toggle Sensors/Cameras hide the markers only.
 - Camera feeds render at display rate (no 15-20 fps cap) but reuse the main pass shadow map and skip overlays.
+
+
+## Live ERI hardware mode
+
+The dashboard now polls the ERI FastAPI backend through a same-origin Next.js rewrite (no browser CORS setup required).
+
+1. Start the Arduino ERI backend and connect the Uno on its configured serial port (for the current setup: COM3 at 115200 baud).
+2. Start this simulator with `npm run dev`.
+3. Keep the backend at `http://127.0.0.1:8000`. To use another backend URL, set `ERI_BACKEND_URL` before starting Next.js.
+4. The simulator polls `GET /api/sensors` twice per second. The expected response contains `connected`, `sensor1`, `sensor2`, `vibration`, and optionally `timestamp`.
+5. The first three farm nodes map to MPU6050 #1, MPU6050 #2, and SW-420. Their current 3D coordinates are placeholders in `src/sim/layout.ts`; change S01, S02, and S03 x/z to the measured installation positions on your farm.
+
+MPU6050 values are displayed in g, degrees/second, and chip temperature °C. The SW-420 is a digital threshold trigger (0/1), not a vibration-intensity or frequency meter. The two MPU6050 acceleration-magnitude deviations are used only as a visual activity indicator. FFT remains a separate signal-processing calculation and should use the backend's sampled acceleration data.
+
+The remaining farm sensor nodes and animal-generated vibration simulation remain simulated; the first three nodes are the physical ERI devices when the backend is connected. This is a hybrid digital-twin mode, not a claim that all farm sensors are physical.
