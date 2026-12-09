@@ -45,3 +45,10 @@ npm run typecheck
 npm test
 npm run build
 ```
+
+
+## Live physical-triggered 3D actions
+
+When the ERI backend reports a meaningful change in either MPU6050 acceleration vector (at least 0.16 g between dashboard polls), or when the SW-420 changes to its tested active-HIGH state, the 3D farm displays expanding rings at that sensor's configured map position. Nearby virtual animals are given a short flee/startle movement goal and the simulator records a hardware-triggered event. The simulation auto-starts when a hardware event needs to animate animals.
+
+These animal reactions are a visual demonstration of the hardware trigger, not proof that the sensor identified an animal or classified the source. The three sensor coordinates in `src/components/HardwareBridge.tsx` and `src/components/scene/HardwareEffects.tsx` are demonstration placeholders; update both copies to the actual installed positions. The 0.16 g trigger is an initial demonstration threshold and must be calibrated against recorded baseline and test data before field use.
