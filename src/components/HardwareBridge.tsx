@@ -26,21 +26,27 @@ function triggerFarmReaction(sensorId: HardwareSensorId, strength: number, sourc
   const positions = useHardware.getState().sensorPositions;
   const pos = sensorId === 'SW-420' ? SW420_POSITION : positions[sensorId];
   window.dispatchEvent(new CustomEvent('eri-hardware-activity', { detail: { sensorId, x: pos.x, z: pos.z, strength, source } }));
+  const startleEnabled = useHardware.getState().startleResponseEnabled;
   const radius = useHardware.getState().reactionRadius;
   const nearby = [...sim.cows, ...sim.wildlife].filter((animal) => Math.hypot(animal.x - pos.x, animal.z - pos.z) <= radius);
-  nearby.forEach((animal) => {
-    const dx = animal.x - pos.x, dz = animal.z - pos.z;
-    const length = Math.hypot(dx, dz) || 1;
-    animal.behavior = 'walk';
-    animal.intent = 'leave';
-    animal.goalX = Math.max(-82, Math.min(82, animal.x + (dx / length) * 12));
-    animal.goalZ = Math.max(-82, Math.min(82, animal.z + (dz / length) * 12));
-    animal.timer = 6;
-    animal.speed = Math.max(animal.speed, 0.25);
-  });
+  if (startleEnabled) {
+    nearby.forEach((animal) => {
+      const dx = animal.x - pos.x, dz = animal.z - pos.z;
+      const length = Math.hypot(dx, dz) || 1;
+      animal.behavior = 'walk';
+      animal.intent = 'leave';
+      animal.goalX = Math.max(-82, Math.min(82, animal.x + (dx / length) * 12));
+      animal.goalZ = Math.max(-82, Math.min(82, animal.z + (dz / length) * 12));
+      animal.timer = 6;
+      animal.speed = Math.max(animal.speed, 0.25);
+    });
+  }
   const ui = useUI.getState();
   if (ui.status !== 'running') ui.start();
-  sim.pushEvent('sensor', sensorId + ' detected ' + source + '; ' + nearby.length + ' nearby animal(s) showing simulated startle response', 'warning');
+  const eventMessage = startleEnabled
+    ? sensorId + ' detected ' + source + '; ' + nearby.length + ' nearby animal(s) showing simulated startle response'
+    : sensorId + ' detected ' + source + '; startle response is OFF, no animal movement triggered';
+  sim.pushEvent('sensor', eventMessage, 'warning');
   publishSnapshot();
 }
 
