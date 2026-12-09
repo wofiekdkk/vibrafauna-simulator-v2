@@ -4,7 +4,7 @@
  * Rendering reads this state directly each frame; the dashboard gets throttled snapshots.
  */
 import { mulberry32, range, type Rng } from './rng';
-import { FARM_HALF, POND, ZONE_BY_ID, SENSOR_DEFS, type SensorDef, zoneName } from './layout';
+import { FARM_HALF, POND, ZONE_BY_ID, zoneName } from './layout';
 
 export type Kind = 'cow' | 'deer' | 'fox';
 export type Behavior = 'idle' | 'walk' | 'graze' | 'rest';
@@ -105,14 +105,9 @@ export class Simulation {
     this.sources = [];
     this.spawnCows();
     this.spawnWildlife();
-    this.sensors = SENSOR_DEFS.map((def, i) => ({
-      def, connected: !def.offline, status: def.offline ? 'offline' : 'online',
-      rms2: 0.0004, rms: 0.02, peak: 0.02, phase: i * 1.7,
-      lastEventT: null, lastSource: null, lastDist: 0, domSource: null, domDist: 0, domAmp: 0,
-      history: new Array(HISTORY_LEN).fill(0.02), sampleT: 0,
-    }));
+    this.sensors = []; // No virtual sensors: physical ERI hardware is the only sensor source.
     this.eventVersion++;
-    this.pushEvent('system', announce ? 'Simulation reset to initial state' : `Simulation initialised (seed ${seed}, simulated sensors)`, 'info');
+    this.pushEvent('system', announce ? 'Simulation reset to initial state' : `Farm simulation initialised (seed ${seed}; camera network ready)`, 'info');
   }
 
   pushEvent(type: EventType, message: string, severity: Severity = 'info') {
@@ -195,18 +190,7 @@ export class Simulation {
       this.checkPerimeter(a);
     }
 
-    // 1. each moving animal generates a vibration source at its location
-    this.sources.length = 0;
-    const emit = (a: Animal) => {
-      if (a.speed < 0.15) return;
-      const step = 0.8 + 0.2 * Math.abs(Math.sin(a.phase)); // footfall modulation
-      this.sources.push({ animalId: a.id, kind: a.kind, x: a.x, z: a.z, strength: a.speed * MASS[a.kind] * step });
-    };
-    this.cows.forEach(emit);
-    if (this.wildlifeEnabled) this.wildlife.forEach(emit);
-
-    // 2-4. propagate to sensors by distance, update smoothed RMS
-    this.updateSensors(dt);
+    // Sensor readings are supplied exclusively by the connected ERI hardware.\n
   }
 
   private move(a: Animal, dt: number, group: Animal[], cfg: MotionCfg) {
@@ -416,10 +400,10 @@ export class Simulation {
       metrics: {
         livestockTotal: this.cows.length,
         livestockMoving: this.cows.filter((c) => c.speed > 0.15).length,
-        activeVibrationEvents: this.sources.filter((s) => s.strength > 0.1).length,
-        sensorsTotal: this.sensors.length,
-        sensorsOnline: this.sensors.filter((s) => s.connected).length,
-        sensorsActive: this.sensors.filter((s) => s.status === 'active' || s.status === 'warning').length,
+        activeVibrationEvents: 0,
+        sensorsTotal: 0,
+        sensorsOnline: 0,
+        sensorsActive: 0,
         camerasOnline: 8, camerasTotal: 8,
         wildlifeTotal: wild.length,
         wildlifeMoving: wild.filter((w) => w.speed > 0.15).length,
