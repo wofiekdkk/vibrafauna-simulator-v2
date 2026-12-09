@@ -22,7 +22,7 @@ function triggerFarmReaction(sensorId: keyof typeof SENSOR_POSITIONS, strength: 
   const now = Date.now();
   if (now - (lastTrigger.get(sensorId) ?? 0) < 1800) return;
   lastTrigger.set(sensorId, now);
-  if (sensorId !== 'SW-420') useFarmSafety.getState().recordFenceActivity(sensorId, source);
+  if (sensorId !== 'SW-420') useFarmSafety.getState().recordFenceActivity(sensorId, source, strength);
   const pos = SENSOR_POSITIONS[sensorId];
   window.dispatchEvent(new CustomEvent('eri-hardware-activity', { detail: { sensorId, x: pos.x, z: pos.z, strength, source } }));
   const radius = useHardware.getState().reactionRadius;
