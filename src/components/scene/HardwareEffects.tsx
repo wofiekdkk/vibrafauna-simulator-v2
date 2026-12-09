@@ -3,13 +3,10 @@ import { useEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { heightAt } from '@/sim/terrain';
+import { useHardware } from '@/store/hardware';
 
 type Activity = { sensorId: string; x: number; z: number; strength: number; source: string };
-const NODES = [
-  { id: 'MPU6050-1', x: -52, z: -52, color: '#38bdf8' },
-  { id: 'MPU6050-2', x: 52, z: 52, color: '#38bdf8' },
-  { id: 'SW-420', x: 0, z: 54, color: '#fb923c' },
-];
+const SW420_NODE = { id: 'SW-420', x: 0, z: 54, color: '#fb923c' };
 function Pulse({ node }: { node: typeof NODES[number] }) {
   const rings = useRef<(THREE.Mesh | null)[]>([]);
   const materials = useRef<(THREE.MeshBasicMaterial | null)[]>([]);
@@ -47,5 +44,11 @@ function Pulse({ node }: { node: typeof NODES[number] }) {
   </group>;
 }
 export function HardwareEffects() {
-  return <>{NODES.map((node) => <Pulse key={node.id} node={node} />)}</>;
+  const positions = useHardware((s) => s.sensorPositions);
+  const nodes = [
+    { id: 'MPU6050-1', ...positions['MPU6050-1'], color: '#38bdf8' },
+    { id: 'MPU6050-2', ...positions['MPU6050-2'], color: '#38bdf8' },
+    SW420_NODE,
+  ];
+  return <>{nodes.map((node) => <Pulse key={node.id} node={node} />)}</>;
 }
