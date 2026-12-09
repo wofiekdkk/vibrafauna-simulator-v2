@@ -10,6 +10,7 @@ import { Lighting } from './Lighting';
 import { FrameLoop } from './FrameLoop';
 import { CameraMarkers } from './Markers';
 import { HardwareEffects } from './HardwareEffects';
+import { IntrusionActor } from './IntrusionActor';
 import { Overlays } from './Overlays';
 
 const COWS = Array.from({ length: COW_COUNT }, (_, i) => i);
@@ -33,6 +34,7 @@ export default function FarmCanvas() {
       {WILD.map((i) => <Quadruped key={`w${i}`} kind={i === 3 || i === 5 || i === 7 ? 'fox' : 'deer'} index={i} />)}
       <CameraMarkers />
       <HardwareEffects />
+      <IntrusionActor />
       <Overlays />
       <OrbitControls enableDamping dampingFactor={0.08} minDistance={12} maxDistance={170} maxPolarAngle={Math.PI * 0.48} target={[0, 0, 0]} />
     </Canvas>
