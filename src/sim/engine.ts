@@ -150,8 +150,11 @@ export class Simulation {
     this.cows = this.cows.filter((a) => !(a.exiting && a.z > FARM_HALF + 1));
     for (const a of this.wildlife) {
       if (!this.wildlifeEnabled) { a.speed = 0; continue; }
-      a.timer -= dt;
-      if (a.timer <= 0) this.chooseWildBehavior(a);
+      // Intrusion routes are scripted; don't let random wildlife behavior overwrite them.
+      if (!a.intrusionStage) {
+        a.timer -= dt;
+        if (a.timer <= 0) this.chooseWildBehavior(a);
+      }
       this.move(a, dt, this.wildlife, wildCfg);
       this.checkPerimeter(a);
     }
@@ -197,9 +200,12 @@ export class Simulation {
         const B = FARM_HALF - 2.5; a.x = clamp(a.x, -B, B); a.z = clamp(a.z, -B, B);
       }
     } else {
-      if (a.intrusionStage === 'enter' && Math.hypot(a.goalX - a.x, a.goalZ - a.z) < 1.8) {
+      const intrusionDistance = Math.hypot(a.goalX - a.x, a.goalZ - a.z);
+      if (a.intrusionStage === 'enter' && intrusionDistance < 1.8) {
+        // Once inside, turn toward the nearest fence edge and leave.
         a.intrusionStage = 'leave';
         a.intent = 'leave';
+        a.behavior = 'walk';
         if (Math.abs(a.x) > Math.abs(a.z)) {
           a.goalX = Math.sign(a.x || 1) * (FARM_HALF + 24);
           a.goalZ = a.z;
@@ -207,8 +213,17 @@ export class Simulation {
           a.goalX = a.x;
           a.goalZ = Math.sign(a.z || 1) * (FARM_HALF + 24);
         }
+      } else if (a.intrusionStage === 'deep' && intrusionDistance < 1.8) {
+        // Deep-entry mode finishes inside the farm instead of wandering randomly.
+        a.behavior = 'idle';
+        a.intent = 'approach';
+        a.speed = 0;
+        a.goalX = a.x;
+        a.goalZ = a.z;
       } else if (a.intrusionStage === 'leave' && Math.max(Math.abs(a.x), Math.abs(a.z)) > FARM_HALF + 4) {
         a.intrusionStage = undefined;
+        a.intent = 'wander';
+        a.timer = 0;
       }
       this.clampWild(a);
     }
